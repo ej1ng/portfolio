@@ -1,11 +1,11 @@
-import type { CSSProperties } from "react";
-import Link from "next/link";
-import WordmarkToggle from "@/components/WordmarkToggle";
+"use client";
 
-// The "emily jing" wordmark. One path per letter (dots on i/j are part of their letter).
-// `position` is the character's index in "emily jing", counting the space, and is passed
-// to CSS as --i so each letter can slide by (position x --wordmark-spread).
-// Styles and the spread/colour variables are at the top of app/globals.css.
+import { useState } from "react";
+import Link from "next/link";
+
+// The "emily jing" wordmark, drawn inline so it takes its colour from CSS.
+// One path per letter (dots on i/j are part of their letter).
+// Its colour and width are set at the top of app/globals.css.
 const LETTERS = [
     { char: "e", position: 0, d: "M22.51 26.52q-1.05-.15-1.87.38l-.58.3-.57.18-.29.1q-.15.04-.24.1l-6.67 2.01q-2.78-.62-1.97.91.14.34.38 1.01.25.67.39.96.62.24 1.3.77.66.48 1.24.58l.87-.1q.33 0 .9-.05.63-.05 1.2-.14.64-.15 1.11-.34.53-.2.72-.48.15-.24.43-.33.3-.15.58-.24.2-.05.34-.05l.43-.1.53 1.87-.58 1.1q-.04.1-.34.25-.24.1-.57.29l-.67.38q-.3.15-.44.29-.1.1-.52.1h-.92q-.48 0-1 .04-.54.05-.82.2a6 6 0 0 1-1.63.57q-.24.1-.34-.05a1 1 0 0 0-.33-.05h-.39q-.24 0-.48-.04-.62-.05-1-.05l-.49-.05-4.6-2.26q-.15-1.44-1.35-1.44-.24 0-.57-.38-.34-.44-.58-.91a3 3 0 0 1-.34-.53q-.15-.33-.28-.72l-.44-5.47.44-3.22q.04-.2.28-.48.3-.48.72-1.44.2-.43.77-.81t1.2-.68q.68-.33 1.25-.57.63-.3.91-.48.59.1 1.68-1.25a2 2 0 0 1 .72-.53 5 5 0 0 1 1.92-.62l5.62.72q.48.1 1 .29.4.18.77.48.39.28.63.67.33.81.96 1.34.62.48 1 .67l1.78 3.17-.38 3.12zm-7.1-1.63.38-.29.29-.2q.15-.13.24-.18.33-.1.77-.39.43-.29.33-.72 0-.81-.86-1.82a4.8 4.8 0 0 0-2.26-1.44 4 4 0 0 0-1.3-.24q-.6 0-1.2.1-.52.04-1 .14-.43.1-.72.1-1.1-.25-1.25 1a4.4 4.4 0 0 0-.72 2.45q.05 1.3.29 2.5 0 .66.24 1.1.3.43.67.53.38.09.77-.15.44-.28.72-1z" },
     { char: "m", position: 1, d: "m53.9 36.22-2.68.81-3.5.43-.34-.81.72-2.79.86-2.54.24-9.07-1.15-2.16h-1.4l-2.2 1.63h-.53q-.53 0-.67.62a5 5 0 0 0 0 1.35q-.43.14-.63 1.44l-.19 1.34-.05 2.93-.86 3.84.34 1.92-.44 1.73-.43.43-5.33.38-1.1-1 .34-1.88.67-4.94q.2-.86.33-1.97a26 26 0 0 0 .39-4.37q.05-1.05 0-1.72a2 2 0 0 1 0-.87q.1-.38.05-.57l-.92-.87-2.97.48-.96-.81q-1.16-.68-1.2.81-.3.43-.53.72-.19.24-.24.77-.24.09-.38.24-.2.2-.39.58t-.29 1.1q-.19 1.4-.19 2.35t.24 1.35v.86l-.81 1.92-.24 3.4-.44 3.32-.38.43-5.8.48-.97-.86.29-1.83.29-2.5.19-3.64q0-.9.24-1.73.24-.81.43-1.82l.48-3.8q.34-.33.72-1.2.43-.86.43-1.67 0-.25-.1-.34-.03-.14-.14-.34l.72-.96.44.05h.76q.48-.05.96-.05.48-.05.92-.14 1.72-.24 2.16-.72l1.82-.1-.2 1.83q.45.43.92.53.52.05 1.06-.15.52-.24 1-.67.48-.48.82-1.1l2.74.04q.52-.04 1-.04.54-.05 1.01-.05.77 0 1.44.14.67.1.77.34.2.86.82.67.09-.05.33.34.3.33.87.43.29.09.38.33.14.2.2.44.04.24.09.43.05.15.19.14l2.78-2.2 4.47-.73 4.08 3.27.1.67q0 .29-.05.58 0 .23-.15.38v4.32l.05 4.6-.86 5.34z" },
@@ -23,21 +23,57 @@ type Props = {
     href?: string;
 };
 
+// Left and right edge of each letter's column, in artwork units (the artwork is
+// 216 wide, 50 tall). Hovering a column flips that letter to the other mode's
+// colours. Edges sit halfway between neighbouring letters so there are no gaps.
+const EDGES = [1, 21.8, 55.45, 64.85, 73.8, 101.45, 115.65, 125.95, 146.6, 169.2];
+
+// Top and bottom of the hover block, in the same units: the highest point of
+// the letters (the dots of the i and j) and the lowest (the tail of the g).
+// The artwork has an empty strip above the dots; the block leaves it out, so
+// its top is level with "home" in the nav and its bottom with "books".
+const BLOCK_TOP = 4.24;
+const BLOCK_BOTTOM = 49.5;
+
 export default function Wordmark({ href }: Props) {
+    // Which letter the pointer is over (-1 = none).
+    const [hovered, setHovered] = useState(-1);
+
     const mark = (
-        <WordmarkToggle>
-            <svg className="wordmark-svg" viewBox="0 0 216 50" fill="none" aria-hidden="true" focusable="false">
-                {LETTERS.map((letter) => (
-                    <g
-                        key={letter.position}
-                        className="wordmark-letter"
-                        style={{ "--i": letter.position } as CSSProperties}
-                    >
-                        <path fill="currentColor" d={letter.d} />
-                    </g>
-                ))}
-            </svg>
-        </WordmarkToggle>
+        <svg className="wordmark-svg" viewBox="0 0 216 50" fill="none" aria-hidden="true" focusable="false">
+            {/* Bottom layer: the background block behind the hovered letter */}
+            {hovered >= 0 && (
+                <rect
+                    className="wordmark-block"
+                    x={EDGES[hovered]}
+                    y={BLOCK_TOP}
+                    width={EDGES[hovered + 1] - EDGES[hovered]}
+                    height={BLOCK_BOTTOM - BLOCK_TOP}
+                />
+            )}
+            {/* Middle layer: the letters */}
+            {LETTERS.map((letter, i) => (
+                <path
+                    key={letter.position}
+                    className={i === hovered ? "wordmark-letter-flipped" : undefined}
+                    fill="currentColor"
+                    d={letter.d}
+                />
+            ))}
+            {/* Top layer: invisible columns that notice the pointer */}
+            {LETTERS.map((letter, i) => (
+                <rect
+                    key={letter.position}
+                    className="wordmark-hit"
+                    x={EDGES[i]}
+                    y={0}
+                    width={EDGES[i + 1] - EDGES[i]}
+                    height={50}
+                    onPointerEnter={() => setHovered(i)}
+                    onPointerLeave={() => setHovered((current) => (current === i ? -1 : current))}
+                />
+            ))}
+        </svg>
     );
 
     return (

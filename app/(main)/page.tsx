@@ -1,14 +1,12 @@
 import Intro from "@/components/landing/Intro";
-import PlaceholderBox from "@/components/landing/PlaceholderBox";
 import styles from "./page.module.css";
 
-// Landing page. Each piece is its own component; this file only places them.
+// Landing page: the name and the description. The nav and the grey boxes are
+// shared by every page, so they live in app/(main)/layout.tsx.
 export default function HomePage() {
     return (
         <main className={styles.landing}>
             <Intro className={styles.intro} />
-            <PlaceholderBox className={styles.boxLeft} aspectRatio="503 / 276" />
-            <PlaceholderBox className={styles.boxRight} aspectRatio="366 / 211" />
         </main>
     );
 }

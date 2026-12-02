@@ -1,5 +1,138 @@
+/* The slot holds the box's original place in the page layout. It never changes
+   size, so moving, resizing or rotating the box does not move anything else. */
+.slot {
+    position: relative;
+    aspect-ratio: var(--box-ratio, 16 / 9);
+}
+
+/* The grey box itself. It starts exactly on top of its slot. */
 .box {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
     aspect-ratio: var(--box-ratio, 16 / 9);
     background-color: var(--box-color);
     transition: background-color 200ms ease-out;
+    /* A bigger version of the site's plus cursor (drawn in app/globals.css) */
+    cursor: var(--cursor-big-1x) 10 10, auto;
+    cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 10 10, auto;
+    touch-action: none; /* dragging with a finger moves the box, not the page */
+    user-select: none;
+    -webkit-user-select: none;
+}
+/* Hover: four corner brackets on the corners of the box, so it is clear it can be
+   picked up. Each corner is two short lines (one across, one down). */
+.box::after {
+    --corner-length: 10px; /* how long each arm of a corner is */
+    --corner-gap: 0px; /* how far outside the box the corners sit (0 = flush against it) */
+    --corner-line: linear-gradient(var(--wordmark-color), var(--wordmark-color));
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--corner-gap));
+    pointer-events: none;
+    opacity: 0;
+    background:
+        var(--corner-line) left top / var(--corner-length) 1px no-repeat,
+        var(--corner-line) left top / 1px var(--corner-length) no-repeat,
+        var(--corner-line) right top / var(--corner-length) 1px no-repeat,
+        var(--corner-line) right top / 1px var(--corner-length) no-repeat,
+        var(--corner-line) left bottom / var(--corner-length) 1px no-repeat,
+        var(--corner-line) left bottom / 1px var(--corner-length) no-repeat,
+        var(--corner-line) right bottom / var(--corner-length) 1px no-repeat,
+        var(--corner-line) right bottom / 1px var(--corner-length) no-repeat;
+}
+@media (hover: hover) {
+    .box:hover::after {
+        opacity: 1;
+    }
+}
+/* A selected box shows its full outline and handles instead */
+.box[data-selected]::after {
+    opacity: 0;
+}
+
+/* ---- Shown only while the box is selected ---- */
+
+/* Thin outline around the selected box */
+.outline {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--wordmark-color);
+    pointer-events: none;
+}
+
+/* Eight small square resize handles: four corners, four edges */
+.handle {
+    position: absolute;
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    margin: -5px 0 0 -5px; /* centre each handle on its point */
+    background-color: var(--page-bg);
+    border: 1px solid var(--wordmark-color);
+    cursor: inherit; /* the bigger plus, same as the box */
+    touch-action: none;
+}
+/* A bigger invisible hit area so the handles are easy to grab */
+.handle::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+}
+.handle_nw { top: 0;    left: 0; }
+.handle_n  { top: 0;    left: 50%; }
+.handle_ne { top: 0;    left: 100%; }
+.handle_e  { top: 50%;  left: 100%; }
+.handle_se { top: 100%; left: 100%; }
+.handle_s  { top: 100%; left: 50%; }
+.handle_sw { top: 100%; left: 0; }
+.handle_w  { top: 50%;  left: 0; }
+
+/* Round rotate handle above the box, joined to it by a short line */
+.rotateLine {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 1px;
+    height: 20px;
+    margin-left: -0.5px;
+    background-color: var(--wordmark-color);
+    pointer-events: none;
+}
+.rotateHandle {
+    position: absolute;
+    box-sizing: border-box;
+    left: 50%;
+    bottom: 100%;
+    width: 11px;
+    height: 11px;
+    margin: 0 0 20px -5.5px;
+    border-radius: 50%;
+    background-color: var(--page-bg);
+    border: 1px solid var(--wordmark-color);
+    cursor: inherit; /* the bigger plus, same as the box */
+    touch-action: none;
+}
+.rotateHandle::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+}
+
+/* Phones: the boxes are stacked full-width and stay put */
+@media (max-width: 600px) {
+    .box {
+        cursor: inherit;
+        touch-action: auto;
+    }
+    .box::after {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .box {
+        transition: none;
+    }
 }

@@ -4,7 +4,7 @@ import styles from "./ComingSoon.module.css";
 export default function ComingSoon({ title }: { title: string }) {
     return (
         <main className={styles.page}>
-            <h1 className={styles.title}>{title}</h1>
+            <h1 className={styles.title} data-selectable>{title}</h1>
             <p className={styles.note}>coming soon</p>
         </main>
     );

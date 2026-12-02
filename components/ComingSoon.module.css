@@ -3,11 +3,18 @@
     box-sizing: border-box;
     min-height: 100vh;
     min-height: 100svh;
-    padding: calc(var(--page-top) + 1vh) var(--page-gutter) 12vh;
+    /* The top padding puts the page title on the same line as "home" in the nav
+       (components/nav/SiteNav.module.css starts its links at the same height).
+       The 0.325em makes up for the title's slightly taller line height. */
+    padding: calc(var(--page-top) + 1vh + var(--wordmark-width) * (4.24 - 10.81) / 216 - 0.325em) var(--page-gutter) 12vh;
     font-family: var(--font-text);
-    font-size: clamp(12px, 1.15vw, 17px);
+    font-size: var(--text-size);
     line-height: 1.35;
     color: var(--wordmark-color);
+    /* The text sits in front of the grey boxes, and clicks pass through it to them */
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
 }
 
 .title {
@@ -19,4 +26,12 @@
 .note {
     margin: 0;
     opacity: 0.7;
+}
+
+/* Phones: the grey boxes follow straight after the text */
+@media (max-width: 600px) {
+    .page {
+        min-height: 0;
+        padding-bottom: 0;
+    }
 }

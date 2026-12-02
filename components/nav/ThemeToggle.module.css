@@ -1,21 +1,29 @@
 .toggle {
     display: flex;
-    margin: -8px; /* bigger tap area without moving the icon off the right margin */
-    padding: 8px;
+    position: relative;
+    margin: 0;
+    padding: 0; /* the hover block hugs the icon, with no extra edge */
     color: inherit;
     background: none;
     border: 0;
-    cursor: pointer;
-    transition: color 150ms ease-out;
 }
+/* Invisible bigger tap area around the icon */
+.toggle::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+}
+/* Hover: same colour-flip block as the nav links */
 .toggle:hover,
 .toggle:focus-visible {
-    color: var(--link-hover-color); /* same hover colour as the nav links */
+    background-color: var(--flip-bg);
+    color: var(--flip-color);
+    outline: none;
 }
 
 .toggle svg {
-    width: clamp(18px, 1.4vw, 24px);
-    height: clamp(18px, 1.4vw, 24px);
+    width: var(--toggle-size);
+    height: var(--toggle-size);
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;

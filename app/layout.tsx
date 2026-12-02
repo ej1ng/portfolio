@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+import ClickSound from "@/components/ClickSound";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 
-// Monospace font for the landing page text; downloaded at build time and self-hosted.
-const plexMono = IBM_Plex_Mono({
-    weight: ["400"],
-    subsets: ["latin"],
-    variable: "--font-mono",
-    display: "swap",
-});
+// The site's text font. It is downloaded at build time and self-hosted, and becomes
+// the CSS variable --font-geist-sans, which --font-text in app/globals.css uses.
+const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
 
 // Runs before the page paints, so there is no flash of the wrong theme.
 // Uses the visitor's saved choice, otherwise their device's light/dark setting.
@@ -33,11 +30,14 @@ export const metadata: Metadata = {
 // The journal, log and project pages add their navbar and footer in app/(site)/layout.tsx.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="en" className={plexMono.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+        <html lang="en" className={geistSans.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
             </head>
-            <body>{children}</body>
+            <body>
+                <ClickSound />
+                {children}
+            </body>
         </html>
     );
 }

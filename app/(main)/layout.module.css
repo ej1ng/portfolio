@@ -1,0 +1,32 @@
+/* Wraps every page of the new design. The nav and the grey boxes are placed
+   relative to this, so it must be at least one screen tall. */
+.shell {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+}
+
+/* Phones: the boxes are stacked under the page content instead of floating */
+@media (max-width: 600px) {
+    .shell {
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+/* The grey boxes are the very back layer: every page's content is stacked in
+   front of them, whatever it contains. Clicks on empty parts of a page pass
+   through to the boxes; links, buttons, form fields and text still catch the mouse. */
+.shell > main {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+}
+.shell > main :is(a, button, input, select, textarea, summary, label) {
+    pointer-events: auto;
+}
+/* Text also catches the mouse, so it can be selected by dragging over it.
+   (A grey box sitting behind text has to be grabbed from beside the text.) */
+.shell > main :is(p, h2, h3, h4, h5, h6, li, blockquote, pre, [data-selectable]) {
+    pointer-events: auto;
+}
