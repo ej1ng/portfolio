@@ -28,6 +28,13 @@ type Props = {
 // colours. Edges sit halfway between neighbouring letters so there are no gaps.
 const EDGES = [1, 21.8, 55.45, 64.85, 73.8, 101.45, 115.65, 125.95, 146.6, 169.2];
 
+// Top and bottom of the hover block, in the same units: the highest point of
+// the letters (the dots of the i and j) and the lowest (the tail of the g).
+// The artwork has an empty strip above the dots; the block leaves it out, so
+// its top is level with "home" in the nav and its bottom with "books".
+const BLOCK_TOP = 4.24;
+const BLOCK_BOTTOM = 49.5;
+
 export default function Wordmark({ href }: Props) {
     // Which letter the pointer is over (-1 = none).
     const [hovered, setHovered] = useState(-1);
@@ -39,9 +46,9 @@ export default function Wordmark({ href }: Props) {
                 <rect
                     className="wordmark-block"
                     x={EDGES[hovered]}
-                    y={0}
+                    y={BLOCK_TOP}
                     width={EDGES[hovered + 1] - EDGES[hovered]}
-                    height={50}
+                    height={BLOCK_BOTTOM - BLOCK_TOP}
                 />
             )}
             {/* Middle layer: the letters */}

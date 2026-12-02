@@ -2,7 +2,7 @@
     /* Distance from the top of the page to the top of the "emily jing" letters:
        the page's top space, the 1vh above the wordmark, and the small empty
        strip at the top of the wordmark artwork (4.24 of its 216 units).
-       The links and the toggle both start at this height. */
+       This is the top of the "e"; the toggle is placed from it, and so are the links. */
     --name-top: calc(var(--page-top) + 1vh + var(--wordmark-width) * 4.24 / 216);
     /* Empty space between the links and the name */
     --nav-gap: clamp(28px, 4.4vw, 72px);
@@ -24,21 +24,29 @@
 }
 
 /* The page links: a stacked, right-aligned column in the empty space to the
-   left of the name, starting level with the top of the letters */
+   left of the name. The column is exactly as tall as the name: the top of
+   "home" is level with the highest point of the letters (the dots of the i and
+   j) and the bottom of "books" with the lowest (the tail of the g). The four
+   links are spread evenly in between.
+   - 10.81 / 216: from the top of the "e" (--name-top) up to the top of the dots
+   - 45.26 / 216: from the top of the dots down to the bottom of the g
+   - the 0.113 and 0.29 parts make up for the empty space a line of text has
+     above its letters and below its baseline */
 .links {
     position: absolute;
-    top: calc(var(--name-top) - 0.25em); /* 0.25em lifts the text so the letter tops line up, not the line box */
+    top: calc(var(--name-top) - var(--wordmark-width) * 10.81 / 216 - 0.113 * var(--text-size));
     left: 0;
     box-sizing: border-box;
     width: calc(var(--page-gutter) - var(--nav-gap));
+    padding: 0;
+    height: calc(var(--wordmark-width) * 45.26 / 216 + 0.29 * var(--text-size));
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 0.45em; /* space between the stacked links */
+    justify-content: space-between;
     margin: 0;
-    padding: 0;
     list-style: none;
-    line-height: 1.2;
+    line-height: 1;
 }
 
 .link {
@@ -55,13 +63,14 @@
 }
 
 /* The day/night toggle: on the right margin, its centre level with the centre of
-   the word "home". The first part finds the middle of that line of text (0.32 of
-   the text size below the top of the letters); then half the icon's height is
-   taken off so the icon is centred on it. */
+   the word "home". "home" starts at the top of the name (10.81 of the artwork's
+   216 units above the top of the "e"); 0.32 of the text size below that is the
+   middle of the word, and half the icon's height is taken off to centre the icon on it. */
 .nav button {
     position: absolute;
-    /* The last number raises the icon a little above dead centre; set it to 0px to centre it exactly */
-    top: calc(var(--name-top) + 0.32 * var(--text-size) - var(--toggle-size) / 2 - 10px);
+    top: calc(
+        var(--name-top) - var(--wordmark-width) * 10.81 / 216 + 0.32 * var(--text-size) - var(--toggle-size) / 2
+    );
     right: var(--page-gutter);
 }
 
@@ -79,6 +88,8 @@
     .links {
         position: static;
         width: auto;
+        height: auto;
+        line-height: 1.2;
         flex-direction: row;
         align-items: center;
         gap: 3.6vw;

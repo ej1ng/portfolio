@@ -6,7 +6,7 @@
     /* The top padding puts the page title on the same line as "home" in the nav
        (components/nav/SiteNav.module.css starts its links at the same height).
        The 0.325em makes up for the title's slightly taller line height. */
-    padding: calc(var(--page-top) + 1vh + var(--wordmark-width) * 4.24 / 216 - 0.325em) var(--page-gutter) 12vh;
+    padding: calc(var(--page-top) + 1vh + var(--wordmark-width) * (4.24 - 10.81) / 216 - 0.325em) var(--page-gutter) 12vh;
     font-family: var(--font-text);
     font-size: var(--text-size);
     line-height: 1.35;

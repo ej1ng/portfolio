@@ -17,8 +17,7 @@
     --name-flip-color: #9db4ff;
 
     /* Font for the nav and all text (the wordmark is artwork, so it is not affected).
-       Geist (clean sans-serif) now. For the monospace version, swap in the second line:
-       --font-text: var(--font-geist-mono), ui-monospace, Menlo, monospace; */
+       Geist is loaded in app/layout.tsx. */
     --font-text: var(--font-geist-sans), system-ui, sans-serif;
 
     /* Size of the nav links, the description and all other page text (one size everywhere) */
@@ -31,7 +30,7 @@
     --wordmark-width: clamp(240px, 39vw, 580px);
 
     /* Empty space on the left AND right of the page (always equal) */
-    --page-gutter: 19vw;
+    --page-gutter: 17vw;
 
     /* Space above the page content; the nav bar sits centred inside it */
     --page-top: 11vh;
