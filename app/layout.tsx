@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+import ClickSound from "@/components/ClickSound";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 
-// Monospace font for the landing page text; downloaded at build time and self-hosted.
-const plexMono = IBM_Plex_Mono({
-    weight: ["400"],
-    subsets: ["latin"],
-    variable: "--font-mono",
+// Fonts are downloaded at build time and self-hosted. Each one becomes a CSS variable;
+// --font-text in app/globals.css picks which one the site uses.
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const satoshi = localFont({
+    src: "../public/assets/fonts/Satoshi/Satoshi-Variable.woff2",
+    weight: "300 900",
+    variable: "--font-satoshi",
     display: "swap",
 });
 
@@ -33,11 +39,14 @@ export const metadata: Metadata = {
 // The journal, log and project pages add their navbar and footer in app/(site)/layout.tsx.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="en" className={plexMono.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+        <html lang="en" className={`${geistMono.variable} ${geistSans.variable} ${inter.variable} ${satoshi.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
             </head>
-            <body>{children}</body>
+            <body>
+                <ClickSound />
+                {children}
+            </body>
         </html>
     );
 }

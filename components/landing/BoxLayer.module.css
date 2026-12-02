@@ -1,0 +1,64 @@
+/* A see-through layer over the whole page that holds the grey boxes. Clicks
+   pass through the empty parts of it; only the boxes themselves catch them. */
+.layer {
+    /* Sizes used to work out where the lower box starts (same numbers as the
+       home page: app/(main)/page.module.css and components/landing/Intro.module.css) */
+    --intro-height: calc(
+        1vh + var(--wordmark-width) * 50 / 216 + clamp(24px, 3.3vw, 48px) + 2.7 * var(--text-size)
+    ); /* the name + the gap under it + two lines of description */
+    --lower-width: clamp(220px, 25vw, 420px);
+    --lower-gap: clamp(56px, 13vw, 220px); /* space between the description and the lower box */
+    /* Height left over on tall screens; half of it goes above the lower box */
+    --spare: max(
+        0px,
+        100svh - var(--page-top) - 12vh - var(--intro-height) - var(--lower-gap) - var(--lower-width) * 276 / 503
+    );
+
+    position: absolute;
+    inset: 0;
+    z-index: 0; /* the back layer; page content and the nav are stacked above it */
+    pointer-events: none;
+}
+.layer > * {
+    pointer-events: auto;
+}
+
+/* Lower box: on the left margin, below where the home page's description sits */
+.layer .lower {
+    position: absolute;
+    left: var(--page-gutter);
+    top: calc(var(--page-top) + var(--intro-height) + var(--spare) / 2 + var(--lower-gap));
+    width: var(--lower-width);
+}
+
+/* Upper box: on the right margin, just below the day/night toggle
+   (components/nav/SiteNav.module.css). The sum is what is above it: the top
+   space, the 1vh above the wordmark, the empty strip at the top of the wordmark
+   artwork and the toggle icon. The last number is the gap under the icon. */
+.layer .upper {
+    position: absolute;
+    right: var(--page-gutter);
+    top: calc(var(--page-top) + 1vh + var(--wordmark-width) * 4.24 / 216 + var(--toggle-size) + 18px);
+    width: clamp(160px, 18.3vw, 310px);
+}
+
+/* Phones: the boxes are stacked full-width under the page content */
+@media (max-width: 600px) {
+    .layer {
+        position: static;
+        order: 2; /* after the page content (the shell is a column on phones) */
+        padding: 0 var(--page-gutter) 12vh;
+    }
+    .layer .lower,
+    .layer .upper {
+        position: relative;
+        left: auto;
+        right: auto;
+        top: auto;
+        width: 100%;
+        margin-top: 40px;
+    }
+    .layer .lower {
+        margin-top: 64px;
+    }
+}

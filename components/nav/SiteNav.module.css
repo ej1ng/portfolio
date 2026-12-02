@@ -1,42 +1,91 @@
 .nav {
+    /* Distance from the top of the page to the top of the "emily jing" letters:
+       the page's top space, the 1vh above the wordmark, and the small empty
+       strip at the top of the wordmark artwork (4.24 of its 216 units).
+       The links and the toggle both start at this height. */
+    --name-top: calc(var(--page-top) + 1vh + var(--wordmark-width) * 4.24 / 216);
+    /* Empty space between the links and the name */
+    --nav-gap: clamp(28px, 4.4vw, 72px);
+
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    z-index: 1;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: var(--page-top); /* fills the space above the content, links centred in it */
-    min-height: 40px;
-    padding: 0 var(--page-gutter);
+    z-index: 2; /* in front of the grey boxes on the home page */
+    pointer-events: none; /* only the links and toggle catch clicks, so boxes under the nav can be grabbed */
     font-family: var(--font-text);
-    font-size: clamp(12px, 1.15vw, 17px);
+    font-size: var(--text-size);
     color: var(--wordmark-color);
 }
 
+.nav a,
+.nav button {
+    pointer-events: auto;
+}
+
+/* The page links: a stacked, right-aligned column in the empty space to the
+   left of the name, starting level with the top of the letters */
 .links {
+    position: absolute;
+    top: calc(var(--name-top) - 0.25em); /* 0.25em lifts the text so the letter tops line up, not the line box */
+    left: 0;
+    box-sizing: border-box;
+    width: calc(var(--page-gutter) - var(--nav-gap));
     display: flex;
-    gap: clamp(24px, 5vw, 100px);
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45em; /* space between the stacked links */
     margin: 0;
     padding: 0;
     list-style: none;
+    line-height: 1.2;
 }
 
 .link {
     color: inherit;
     text-decoration: none;
-    transition: color 150ms ease-out;
 }
+/* Hover: a theme-blue block with the word in the page's background colour, like the wordmark letters
+   (--flip-bg / --flip-color are set in app/globals.css) */
 .link:hover,
 .link:focus-visible {
-    color: var(--link-hover-color); /* set in app/globals.css */
+    background-color: var(--flip-bg);
+    color: var(--flip-color);
+    outline: none;
 }
 
-/* Phones: five links have to fit beside the toggle */
+/* The day/night toggle: on the right margin, its centre level with the centre of
+   the word "home". The first part finds the middle of that line of text (0.32 of
+   the text size below the top of the letters); then half the icon's height is
+   taken off so the icon is centred on it. */
+.nav button {
+    position: absolute;
+    /* The last number raises the icon a little above dead centre; set it to 0px to centre it exactly */
+    top: calc(var(--name-top) + 0.32 * var(--text-size) - var(--toggle-size) / 2 - 10px);
+    right: var(--page-gutter);
+}
+
+/* Phones: one row across the top, links left and toggle right */
 @media (max-width: 600px) {
+    .nav {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: var(--page-top);
+        min-height: 40px;
+        padding: 0 var(--page-gutter);
+    }
     .links {
+        position: static;
+        width: auto;
+        flex-direction: row;
+        align-items: center;
         gap: 3.6vw;
+    }
+    .nav button {
+        position: relative;
+        top: auto;
+        right: auto;
     }
 }
