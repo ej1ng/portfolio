@@ -25,7 +25,9 @@
 
 .note {
     margin: 0;
-    opacity: 0.7;
+    /* Slightly faded text. Done with the colour, not with opacity, so the
+       highlight on selected text is the same colour as everywhere else. */
+    color: color-mix(in srgb, var(--wordmark-color) 70%, transparent);
 }
 
 /* Phones: the grey boxes follow straight after the text */
