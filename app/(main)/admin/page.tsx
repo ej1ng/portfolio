@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import RatingsAdmin from "@/components/books/RatingsAdmin";
+import BooksAdmin from "@/components/books/BooksAdmin";
 
 // Not linked from anywhere and kept out of search engines. It is still a public
 // page: it only does anything for whoever holds a GitHub token for the repo.
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-    return <RatingsAdmin />;
+    return <BooksAdmin />;
 }
