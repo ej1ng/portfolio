@@ -1,0 +1,207 @@
+/* A book card and its popup. Both use the same night palette in day and night
+   mode (it is a dark card either way), set here so every piece can share it. */
+.item {
+    --card-base: #101b33; /* card background */
+    --card-surface: #1d2d4d; /* raised bits: the spine, unlit star tiles */
+    --card-type: #eaf1ff; /* main text */
+    --card-accent: #93b6ff; /* secondary text, lit stars */
+    --card-radius: 14px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    font-family: var(--font-mono);
+}
+
+/* ---- The cover ---- */
+.cover {
+    position: relative;
+    box-sizing: border-box;
+    width: clamp(150px, 14vw, 210px);
+    aspect-ratio: 2 / 3;
+    margin: 0;
+    padding: 16px 16px 18px 24px;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    border: 0;
+    border-radius: 6px 10px 10px 6px;
+    background-color: var(--card-base);
+    color: var(--card-type);
+    font: inherit;
+    /* A spine down the left edge */
+    box-shadow: inset 8px 0 0 var(--card-surface);
+    transition:
+        transform 160ms ease-out,
+        outline-color 160ms ease-out;
+    outline: 1px solid transparent;
+    outline-offset: 5px;
+}
+.cover:hover,
+.cover:focus-visible {
+    transform: translateY(-4px);
+    outline-color: var(--wordmark-color);
+}
+.coverNumber {
+    font-size: 0.75rem;
+    color: var(--card-accent);
+}
+.coverTitle {
+    margin-top: auto;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 1.9vw, 2rem);
+    line-height: 1.05;
+    color: var(--card-type);
+}
+.coverAuthor {
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: var(--card-accent);
+}
+
+/* The rating under the cover, in the page's own text style */
+.caption {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: var(--text-size);
+    color: color-mix(in srgb, var(--wordmark-color) 70%, transparent);
+}
+
+/* ---- The popup ---- */
+.dialog {
+    box-sizing: border-box;
+    width: min(620px, 92vw);
+    max-height: 90vh;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--card-radius);
+    background-color: var(--card-base);
+    color: var(--card-type);
+    font-family: var(--font-mono);
+    overflow: auto;
+    /* The page behind it lets clicks fall through to the grey boxes
+       (app/(main)/layout.module.css); the popup catches them itself. */
+    pointer-events: auto;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+.dialog::backdrop {
+    background-color: rgb(1 3 15 / 0.45);
+}
+.dialog[open] {
+    animation: pop 180ms ease-out;
+}
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+}
+.panel {
+    position: relative;
+    padding: clamp(24px, 3vw, 36px);
+}
+
+.close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--card-accent);
+    font: inherit;
+    font-size: 1.4rem;
+    line-height: 1;
+}
+.close:hover,
+.close:focus-visible {
+    background-color: var(--card-accent);
+    color: var(--card-base);
+    outline: none;
+}
+
+.heading {
+    margin: 0;
+    font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+    font-weight: 400;
+    color: var(--card-type);
+}
+.byline {
+    margin: 8px 0 0;
+    font-size: clamp(0.85rem, 1.05vw, 1rem);
+    color: var(--card-accent);
+}
+/* The original-language title, after the author and year */
+.original {
+    margin-left: 1.2em;
+    color: color-mix(in srgb, var(--card-accent) 70%, transparent);
+}
+.display {
+    margin: clamp(28px, 3.5vw, 44px) 0 clamp(40px, 5vw, 64px);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.6vw, 3rem);
+    line-height: 1;
+    color: var(--card-accent);
+}
+
+/* Labelled things, laid out like swatches: a small label, the thing, a small value */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+.field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+.label {
+    font-size: 0.8rem;
+    color: var(--card-type);
+}
+.value {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--card-type);
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: clamp(28px, 3.5vw, 40px) 0 0;
+}
+.fact {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.fact .label {
+    color: var(--card-accent);
+}
+
+@media (max-width: 600px) {
+    .cover {
+        width: 42vw;
+        min-width: 130px;
+        padding: 12px 12px 14px 20px;
+    }
+    .facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cover {
+        transition: none;
+    }
+    .dialog[open] {
+        animation: none;
+    }
+}

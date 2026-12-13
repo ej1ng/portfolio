@@ -1,0 +1,19 @@
+/* The books page (app/(main)/books/page.tsx) */
+.page {
+    /* Same frame as the other section pages, so the title lines up with "home" in the nav */
+    composes: page from "../ComingSoon.module.css";
+}
+
+.title {
+    composes: title from "../ComingSoon.module.css";
+}
+
+/* The covers, in rows */
+.shelf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(20px, 2.4vw, 36px);
+    margin: 2.2em 0 0;
+    padding: 0;
+    list-style: none;
+}

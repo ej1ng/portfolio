@@ -6,19 +6,24 @@
     --wordmark-color: #1355b2;
     --page-bg: #ffffff;
     --box-color: #d9d9d9;
-    /* Highlight (a hovered nav link or toggle, and text selected by dragging):
-       a block in the theme blue, with the text in the page's background colour.
-       These follow --wordmark-color and --page-bg, so they work in both modes. */
+    /* The highlight for all text (a hovered nav link or toggle, and text selected
+       by dragging): a block in the theme blue, with the text in the page's
+       background colour. These follow --wordmark-color and --page-bg, so each
+       mode has one highlight colour for text. */
     --flip-bg: var(--wordmark-color);
     --flip-color: var(--page-bg);
-    /* A hovered letter of the name uses the night colours instead, so the block
-       stands out from the blue letters next to it */
+    /* The name is the one exception: a hovered letter uses the night colours, so
+       the block stands out from the blue letters next to it */
     --name-flip-bg: #01030f;
     --name-flip-color: #9db4ff;
 
     /* Font for the nav and all text (the wordmark is artwork, so it is not affected).
        Geist is loaded in app/layout.tsx. */
     --font-text: var(--font-geist-sans), system-ui, sans-serif;
+    /* Monospace and hand-drawn display faces, used by the book cards and their
+       popups (components/books). Both are loaded in app/layout.tsx. */
+    --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+    --font-display: var(--font-aubrey), serif;
 
     /* Size of the nav links, the description and all other page text (one size everywhere) */
     --text-size: clamp(11px, 1.02vw, 15px);

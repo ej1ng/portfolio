@@ -51,10 +51,14 @@ function parseRatio(value: string) {
 
 // A plain grey box that holds a spot on the page until real content (an image,
 // a project preview...) is ready. It works like an object in a design tool:
-// click to select it, drag to move it, drag one of the eight handles to resize
-// it (it always keeps its shape), and drag the round handle above it to
-// rotate (hold Shift to snap). Double-click puts it back. Click elsewhere or
-// press Escape to deselect. The box is decorative, so screen readers skip it.
+// hovering shows its outline and the eight resize handles, so it is clear it
+// can be picked up. Drag it to move it, drag one of the eight handles to resize
+// it (it always keeps its shape), and, once it is clicked, drag the round
+// handle that appears above it to rotate (hold Shift to snap). Double-click
+// puts it back.
+// A box that was touched stays "selected" (handles showing) until a click
+// elsewhere or Escape, so the handles do not vanish mid-drag or on touch
+// screens, which have no hover. The box is decorative, so screen readers skip it.
 //
 // The outer "slot" keeps the box's original place in the layout, so moving or
 // resizing the box never pushes the rest of the page around.
@@ -157,6 +161,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         if (!canInteract(e)) return;
         const m = measure();
         if (!m) return;
+        setSelected(true);
         bringToTop();
 
         const start = shape;
@@ -229,6 +234,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         if (!canInteract(e)) return;
         const m = measure();
         if (!m) return;
+        setSelected(true);
         bringToTop();
 
         const start = shape;
@@ -263,20 +269,21 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
                 onPointerDown={startMove}
                 onDoubleClick={() => setShape(home)}
             >
-                {selected && (
-                    <>
-                        <div className={styles.outline} />
-                        {HANDLES.map(({ name, hx, hy }) => (
-                            <div
-                                key={name}
-                                className={`${styles.handle} ${styles[`handle_${name}`]}`}
-                                onPointerDown={(e) => startResize(e, hx, hy)}
-                            />
-                        ))}
-                        <div className={styles.rotateLine} />
-                        <div className={styles.rotateHandle} onPointerDown={startRotate} />
-                    </>
-                )}
+                {/* Outline, resize handles and rotate handle. Always in the page; the
+                    stylesheet shows them on hover and while the box is selected, except
+                    the rotate line and handle, which show only while selected. */}
+                <div className={styles.controls}>
+                    <div className={styles.outline} />
+                    {HANDLES.map(({ name, hx, hy }) => (
+                        <div
+                            key={name}
+                            className={`${styles.handle} ${styles[`handle_${name}`]}`}
+                            onPointerDown={(e) => startResize(e, hx, hy)}
+                        />
+                    ))}
+                    <div className={styles.rotateLine} />
+                    <div className={styles.rotateHandle} onPointerDown={startRotate} />
+                </div>
             </div>
         </div>
     );
