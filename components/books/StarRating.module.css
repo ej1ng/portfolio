@@ -1,0 +1,51 @@
+/* The five star tiles. Colours come from the popup (components/books/BookCard.module.css
+   sets --card-base, --card-surface, --card-type and --card-accent). */
+.rating {
+    display: flex;
+    gap: 12px;
+}
+
+/* One tile per star: like a colour swatch, dark until it is lit */
+.star {
+    box-sizing: border-box;
+    width: clamp(40px, 4.2vw, 56px);
+    aspect-ratio: 1;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background-color: var(--card-surface);
+    border: 1px solid color-mix(in srgb, var(--card-accent) 45%, transparent);
+    color: color-mix(in srgb, var(--card-accent) 45%, transparent);
+    transition:
+        background-color 120ms ease-out,
+        color 120ms ease-out,
+        border-color 120ms ease-out;
+}
+.star:focus-visible {
+    outline: 1px solid var(--card-type);
+    outline-offset: 2px;
+}
+/* Lit: filled with the accent, star in the card's base colour */
+.star[data-lit] {
+    background-color: var(--card-accent);
+    border-color: var(--card-accent);
+    color: var(--card-base);
+}
+/* While hovering, the lit tiles are a touch paler so a preview reads as "not yet" */
+.star[data-lit][data-preview] {
+    background-color: color-mix(in srgb, var(--card-accent) 82%, var(--card-base));
+    border-color: color-mix(in srgb, var(--card-accent) 82%, var(--card-base));
+}
+
+.glyph {
+    width: 46%;
+    height: 46%;
+    fill: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .star {
+        transition: none;
+    }
+}
