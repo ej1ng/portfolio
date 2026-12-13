@@ -1,15 +1,16 @@
-// Book ratings: which book got how many stars (1 to 5). They live in
-// content/books/ratings.json, which the books page reads at build time and the
+// What I think of each book: stars (1 to 5) and a written review. They live in
+// content/books/reviews.json, which the books page reads at build time and the
 // admin page (app/(main)/admin) rewrites through the GitHub API. Every push to
-// master rebuilds the site, so a saved rating is live a minute or two later.
+// master rebuilds the site, so a saved change is live a minute or two later.
 
-export type Ratings = Record<string, number>;
+export type Review = { rating: number; review: string };
+export type Reviews = Record<string, Review>;
 
 // Where the file lives on GitHub.
 export const REPO = { owner: "ej1ng", name: "portfolio", branch: "master" } as const;
-export const RATINGS_PATH = "content/books/ratings.json";
+export const REVIEWS_PATH = "content/books/reviews.json";
 
-const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}/contents/${RATINGS_PATH}`;
+const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}/contents/${REVIEWS_PATH}`;
 
 export class GitHubError extends Error {
     constructor(
@@ -51,22 +52,41 @@ async function fail(response: Response): Promise<never> {
     throw new GitHubError(response.status, message);
 }
 
-// Reads the ratings file. The sha is GitHub's version stamp for the file: it
-// has to be sent back when saving, and the save is refused if the file changed
-// in between. A missing file (not committed yet) counts as empty.
-export async function fetchRatings(token: string): Promise<{ ratings: Ratings; sha: string | null }> {
-    const response = await fetch(`${API}?ref=${REPO.branch}`, { headers: headers(token), cache: "no-store" });
-    if (response.status === 404) return { ratings: {}, sha: null };
-    if (!response.ok) return fail(response);
-    const file = await response.json();
-    const parsed = JSON.parse(decode(file.content));
-    return { ratings: parsed && typeof parsed === "object" ? parsed : {}, sha: file.sha };
+// Makes sure every entry has both fields, whatever is in the file.
+function tidy(raw: unknown): Reviews {
+    const out: Reviews = {};
+    if (!raw || typeof raw !== "object") return out;
+    for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+        const v = (value ?? {}) as Partial<Review>;
+        const rating = Number(v.rating);
+        out[id] = {
+            rating: rating >= 1 && rating <= 5 ? Math.round(rating) : 0,
+            review: typeof v.review === "string" ? v.review : "",
+        };
+    }
+    return out;
 }
 
-// Writes the whole ratings file as one commit on master. Returns the new sha.
-export async function saveRatings(token: string, ratings: Ratings, sha: string | null, message: string): Promise<string> {
-    // Sorted keys, so the file only changes where a rating did.
-    const sorted = Object.fromEntries(Object.keys(ratings).sort().map((k) => [k, ratings[k]]));
+// Reads the reviews file. The sha is GitHub's version stamp for the file: it
+// has to be sent back when saving, and the save is refused if the file changed
+// in between. A missing file (not committed yet) counts as empty.
+export async function fetchReviews(token: string): Promise<{ reviews: Reviews; sha: string | null }> {
+    const response = await fetch(`${API}?ref=${REPO.branch}`, { headers: headers(token), cache: "no-store" });
+    if (response.status === 404) return { reviews: {}, sha: null };
+    if (!response.ok) return fail(response);
+    const file = await response.json();
+    return { reviews: tidy(JSON.parse(decode(file.content))), sha: file.sha };
+}
+
+// Writes the whole reviews file as one commit on master. Returns the new sha.
+export async function saveReviews(token: string, reviews: Reviews, sha: string | null, message: string): Promise<string> {
+    // Sorted keys and no empty entries, so the file only changes where something did.
+    const sorted = Object.fromEntries(
+        Object.keys(reviews)
+            .sort()
+            .filter((k) => reviews[k].rating || reviews[k].review.trim())
+            .map((k) => [k, { rating: reviews[k].rating, review: reviews[k].review.trim() }]),
+    );
     const body: Record<string, string> = {
         message,
         content: encode(JSON.stringify(sorted, null, 4) + "\n"),

@@ -205,3 +205,83 @@
         animation: none;
     }
 }
+
+/* ---- The review ----
+   On the public site: the text. On the admin page: a box to write it in. */
+.review {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: clamp(28px, 3.5vw, 40px);
+}
+.review .label {
+    color: var(--card-accent);
+}
+.reviewText {
+    max-width: 60ch;
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--card-type);
+    white-space: pre-wrap; /* keep the line breaks as written */
+}
+.reviewBox {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px 14px;
+    resize: vertical;
+    border: 1px solid color-mix(in srgb, var(--card-accent) 45%, transparent);
+    border-radius: 8px;
+    background-color: var(--card-surface);
+    color: var(--card-type);
+    font: inherit;
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+.reviewBox::placeholder {
+    color: color-mix(in srgb, var(--card-accent) 50%, transparent);
+}
+.reviewBox:focus-visible {
+    outline: 1px solid var(--card-accent);
+    outline-offset: 2px;
+}
+/* Foot of the popup on the admin page: commit, discard and what is happening */
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-top: clamp(28px, 3.5vw, 40px);
+}
+.commit,
+.discard {
+    padding: 0.5em 0.9em;
+    border: 1px solid var(--card-accent);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--card-accent);
+    font: inherit;
+    font-size: 0.8rem;
+}
+.commit:hover:not(:disabled),
+.commit:focus-visible,
+.discard:hover,
+.discard:focus-visible {
+    background-color: var(--card-accent);
+    color: var(--card-base);
+    outline: none;
+}
+.commit:disabled {
+    opacity: 0.45;
+}
+.discard {
+    border-color: transparent;
+}
+.status {
+    font-size: 0.8rem;
+    color: var(--card-accent);
+}
+.status a {
+    color: inherit;
+}
