@@ -21,45 +21,32 @@
     user-select: none;
     -webkit-user-select: none;
 }
-/* Hover: four corner brackets on the corners of the box, so it is clear it can be
-   picked up. Each corner is two short lines (one across, one down). */
-.box::after {
-    --corner-length: 10px; /* how long each arm of a corner is */
-    --corner-gap: 0px; /* how far outside the box the corners sit (0 = flush against it) */
-    --corner-line: linear-gradient(var(--wordmark-color), var(--wordmark-color));
-    content: "";
+
+/* ---- Outline, resize handles and rotate handle ----
+   Like a selected object in a design tool. They are hidden until the mouse is
+   over the box (so it is clear it can be picked up), and stay while the box is
+   selected, so they do not vanish mid-drag. The rotate line and handle above
+   the box are the exception: they only appear once the box is selected. */
+.controls {
     position: absolute;
-    inset: calc(-1 * var(--corner-gap));
+    inset: 0;
+    visibility: hidden;
     pointer-events: none;
-    opacity: 0;
-    background:
-        var(--corner-line) left top / var(--corner-length) 1px no-repeat,
-        var(--corner-line) left top / 1px var(--corner-length) no-repeat,
-        var(--corner-line) right top / var(--corner-length) 1px no-repeat,
-        var(--corner-line) right top / 1px var(--corner-length) no-repeat,
-        var(--corner-line) left bottom / var(--corner-length) 1px no-repeat,
-        var(--corner-line) left bottom / 1px var(--corner-length) no-repeat,
-        var(--corner-line) right bottom / var(--corner-length) 1px no-repeat,
-        var(--corner-line) right bottom / 1px var(--corner-length) no-repeat;
+}
+.box[data-selected] .controls {
+    visibility: visible;
 }
 @media (hover: hover) {
-    .box:hover::after {
-        opacity: 1;
+    .box:hover .controls {
+        visibility: visible;
     }
 }
-/* A selected box shows its full outline and handles instead */
-.box[data-selected]::after {
-    opacity: 0;
-}
 
-/* ---- Shown only while the box is selected ---- */
-
-/* Thin outline around the selected box */
+/* Thin outline around the box */
 .outline {
     position: absolute;
     inset: 0;
     border: 1px solid var(--wordmark-color);
-    pointer-events: none;
 }
 
 /* Eight small square resize handles: four corners, four edges */
@@ -73,6 +60,7 @@
     border: 1px solid var(--wordmark-color);
     cursor: inherit; /* the bigger plus, same as the box */
     touch-action: none;
+    pointer-events: auto;
 }
 /* A bigger invisible hit area so the handles are easy to grab */
 .handle::before {
@@ -98,7 +86,7 @@
     height: 20px;
     margin-left: -0.5px;
     background-color: var(--wordmark-color);
-    pointer-events: none;
+    visibility: hidden; /* shown once the box is selected, see below */
 }
 .rotateHandle {
     position: absolute;
@@ -113,6 +101,13 @@
     border: 1px solid var(--wordmark-color);
     cursor: inherit; /* the bigger plus, same as the box */
     touch-action: none;
+    pointer-events: auto;
+    visibility: hidden;
+}
+/* Rotating is for a selected box: the line and the handle appear on click */
+.box[data-selected] .rotateLine,
+.box[data-selected] .rotateHandle {
+    visibility: visible;
 }
 .rotateHandle::before {
     content: "";
@@ -126,7 +121,7 @@
         cursor: inherit;
         touch-action: auto;
     }
-    .box::after {
+    .controls {
         display: none;
     }
 }
