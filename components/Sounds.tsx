@@ -6,10 +6,11 @@ import { playSound, prepareSounds, wakeSounds } from "@/lib/sounds";
 // Things that do something when pressed: links, buttons, tabs, the star tiles.
 // Pressing one of these plays the "select" sound instead of the plain click.
 const PRESSABLE = "a, button, [role='button'], [role='radio'], summary";
-// Things that light up when the mouse arrives on them: the pressable things
-// (the colour-flip block on a nav link, the outline on a book cover) and the
-// letters of the name. Plain text and the grey boxes are not in this list.
-const HIGHLIGHTS = `${PRESSABLE}, .wordmark-hit`;
+// Things that make the hover sound when the mouse arrives on them: only the
+// letters of the name and the nav links at the top left. They are marked with
+// data-hover-sound (components/Wordmark.tsx, components/nav/SiteNav.tsx).
+// Nothing else on the page sounds on hover.
+const HIGHLIGHTS = "[data-hover-sound]";
 
 // A switched-off button neither lights up nor does anything, so it is treated as plain page.
 const live = (target: Element | null) => target && !target.matches(":disabled, [aria-disabled='true']");
@@ -19,7 +20,7 @@ const pressedThing = (e: Event) => (e.target as Element | null)?.closest?.(PRESS
 // The sounds themselves are in lib/sounds.ts.
 //  - "select" for a press on a link, button, tab or star; "click" for a press
 //    anywhere else on the page
-//  - "hover" each time the mouse moves onto something that highlights
+//  - "hover" each time the mouse moves onto a letter of the name or a nav link
 export default function Sounds() {
     useEffect(() => {
         // Load the sounds as soon as the page opens, and switch the audio engine on
@@ -36,8 +37,8 @@ export default function Sounds() {
         const onClick = (e: MouseEvent) => {
             if ((e as PointerEvent).pointerType !== "mouse") press(e);
         };
-        // Hover: once each time the mouse enters a highlighted thing (not again
-        // while it moves around inside it). Fingers do not hover, so touch is silent.
+        // Hover: once each time the mouse enters a marked thing (not again while
+        // it moves around inside it). Fingers do not hover, so touch is silent.
         let hovered: Element | null = null;
         const onPointerOver = (e: PointerEvent) => {
             if (e.pointerType !== "mouse") return;

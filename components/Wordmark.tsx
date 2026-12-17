@@ -60,11 +60,13 @@ export default function Wordmark({ href }: Props) {
                     d={letter.d}
                 />
             ))}
-            {/* Top layer: invisible columns that notice the pointer */}
+            {/* Top layer: invisible columns that notice the pointer (and make the
+                hover sound: data-hover-sound is read by components/Sounds.tsx) */}
             {LETTERS.map((letter, i) => (
                 <rect
                     key={letter.position}
                     className="wordmark-hit"
+                    data-hover-sound
                     x={EDGES[i]}
                     y={0}
                     width={EDGES[i + 1] - EDGES[i]}

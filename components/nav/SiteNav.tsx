@@ -11,14 +11,15 @@ const LINKS = [
 
 // Nav bar across the top of the page: links on the left, day/night toggle on the right.
 // It is laid over the top of the page, so it does not push any content down.
-// Hovering a link goes to its page (components/nav/NavLink.tsx).
+// Hovering a link goes to its page (components/nav/NavLink.tsx) and makes the
+// hover sound (data-hover-sound is read by components/Sounds.tsx).
 export default function SiteNav() {
     return (
         <nav className={styles.nav} aria-label="Main">
             <ul className={styles.links}>
                 {LINKS.map((link) => (
                     <li key={link.href}>
-                        <NavLink className={styles.link} href={link.href}>
+                        <NavLink className={styles.link} href={link.href} data-hover-sound>
                             {link.label}
                         </NavLink>
                     </li>
