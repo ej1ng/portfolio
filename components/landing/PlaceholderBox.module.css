@@ -15,8 +15,8 @@
     background-color: var(--box-color);
     transition: background-color 200ms ease-out;
     /* A bigger version of the site's plus cursor (drawn in app/globals.css) */
-    cursor: var(--cursor-big-1x) 2 2, auto;
-    cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 2 2, auto;
+    cursor: var(--cursor-big-1x) 13 13, auto;
+    cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 13 13, auto;
     touch-action: none; /* dragging with a finger moves the box, not the page */
     user-select: none;
     -webkit-user-select: none;

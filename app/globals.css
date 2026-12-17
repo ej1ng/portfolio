@@ -61,25 +61,25 @@
 }
 
 /* =========================================================
-   Cursor: a tiny plus sign (3px, 5px over clickable things), in the text colour of the current mode.
+   Cursor: a thin plus sign (13px, 27px over clickable things), in the text colour of the current mode.
    To change its colour, edit the two fill='%23......' values in each block
    (%23 stands for #). The 2x version is the same shape for sharp screens.
    ========================================================= */
 html {
-    --cursor-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='3' height='3' viewBox='0 0 3 3'><path fill='%231355b2' d='M0 1h3v1H0zM1 0h1v3H1z'/></svg>");
-    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 3 3'><path fill='%231355b2' d='M0 1h3v1H0zM1 0h1v3H1z'/></svg>");
+    --cursor-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 13 13'><path fill='%231355b2' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
+    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 13 13'><path fill='%231355b2' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
     /* Bigger plus, used over things that can be dragged (the grey boxes) */
-    --cursor-big-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'><path fill='%231355b2' d='M0 2h5v1H0zM2 0h1v5H2z'/></svg>");
-    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 5 5'><path fill='%231355b2' d='M0 2h5v1H0zM2 0h1v5H2z'/></svg>");
-    cursor: var(--cursor-1x) 1 1, auto;
-    cursor: image-set(var(--cursor-1x) 1x, var(--cursor-2x) 2x) 1 1, auto;
+    --cursor-big-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 27 27'><path fill='%231355b2' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
+    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54' viewBox='0 0 27 27'><path fill='%231355b2' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
+    cursor: var(--cursor-1x) 6 6, auto;
+    cursor: image-set(var(--cursor-1x) 1x, var(--cursor-2x) 2x) 6 6, auto;
 }
 html[data-theme="dark"] {
-    --cursor-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='3' height='3' viewBox='0 0 3 3'><path fill='%239db4ff' d='M0 1h3v1H0zM1 0h1v3H1z'/></svg>");
-    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 3 3'><path fill='%239db4ff' d='M0 1h3v1H0zM1 0h1v3H1z'/></svg>");
+    --cursor-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 13 13'><path fill='%239db4ff' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
+    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 13 13'><path fill='%239db4ff' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
     /* Bigger plus, used over things that can be dragged (the grey boxes) */
-    --cursor-big-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5'><path fill='%239db4ff' d='M0 2h5v1H0zM2 0h1v5H2z'/></svg>");
-    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 5 5'><path fill='%239db4ff' d='M0 2h5v1H0zM2 0h1v5H2z'/></svg>");
+    --cursor-big-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 27 27'><path fill='%239db4ff' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
+    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54' viewBox='0 0 27 27'><path fill='%239db4ff' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
 }
 /* Over anything clickable (links, buttons) the plus grows into the bigger one,
    instead of turning into the pointing hand */
@@ -93,16 +93,16 @@ input[type="button"],
 input[type="submit"],
 input[type="checkbox"],
 input[type="radio"] {
-    cursor: var(--cursor-big-1x) 2 2, auto;
-    cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 2 2, auto;
+    cursor: var(--cursor-big-1x) 13 13, auto;
+    cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 13 13, auto;
 }
 
 /* While a grey box is being moved, resized or rotated, the bigger plus shows
    everywhere on the page (components/landing/PlaceholderBox.tsx sets the class). */
 html.box-gesture,
 html.box-gesture * {
-    cursor: var(--cursor-big-1x) 2 2, auto !important;
-    cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 2 2, auto !important;
+    cursor: var(--cursor-big-1x) 13 13, auto !important;
+    cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 13 13, auto !important;
 }
 
 /* =========================================================
