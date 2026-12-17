@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "katex/dist/katex.min.css";
 import "./globals.css";
-import ClickSound from "@/components/ClickSound";
+import Sounds from "@/components/Sounds";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 // The site's text font. It is downloaded at build time and self-hosted, and becomes
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
             </head>
             <body>
-                <ClickSound />
+                <Sounds />
                 {children}
             </body>
         </html>

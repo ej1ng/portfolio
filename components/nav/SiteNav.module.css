@@ -5,7 +5,7 @@
        This is the top of the "e"; the toggle is placed from it, and so are the links. */
     --name-top: calc(var(--page-top) + 1vh + var(--wordmark-width) * 4.24 / 216);
     /* Empty space between the links and the name */
-    --nav-gap: clamp(28px, 4.4vw, 72px);
+    --nav-gap: clamp(24px, 3.6vw, 60px);
 
     position: absolute;
     top: 0;
@@ -26,10 +26,12 @@
 /* The page links: a stacked, right-aligned column in the empty space to the
    left of the name. The column is exactly as tall as the name: the top of
    "home" is level with the highest point of the letters (the dots of the i and
-   j) and the bottom of "books" with the lowest (the tail of the g). The four
-   links are spread evenly in between.
+   j). The four links are spread evenly below it; the column used to reach
+   down to the lowest point of the letters (the tail of the g, 45.26 / 216 of
+   the artwork's width down from the dots) and is now about 20% shorter than
+   that, so the links sit closer together and "books" ends above the g.
    - 10.81 / 216: from the top of the "e" (--name-top) up to the top of the dots
-   - 45.26 / 216: from the top of the dots down to the bottom of the g
+   - 36 / 216: how far down from the top of the dots the column reaches
    - the 0.113 and 0.29 parts make up for the empty space a line of text has
      above its letters and below its baseline */
 .links {
@@ -39,7 +41,7 @@
     box-sizing: border-box;
     width: calc(var(--page-gutter) - var(--nav-gap));
     padding: 0;
-    height: calc(var(--wordmark-width) * 45.26 / 216 + 0.29 * var(--text-size));
+    height: calc(var(--wordmark-width) * 36 / 216 + 0.29 * var(--text-size));
     display: flex;
     flex-direction: column;
     align-items: flex-end;
