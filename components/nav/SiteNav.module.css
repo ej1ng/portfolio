@@ -5,7 +5,7 @@
        This is the top of the "e"; the toggle is placed from it, and so are the links. */
     --name-top: calc(var(--page-top) + 1vh + var(--wordmark-width) * 4.24 / 216);
     /* Empty space between the links and the name */
-    --nav-gap: clamp(28px, 4.4vw, 72px);
+    --nav-gap: clamp(24px, 3.6vw, 60px);
 
     position: absolute;
     top: 0;
