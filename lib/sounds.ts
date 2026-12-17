@@ -7,8 +7,7 @@ const SOUNDS = {
     click: { src: "/assets/sfx/click.wav", volume: 0.3 },
     /** A click that does something: a link, a button, a tab, a star. */
     select: { src: "/assets/sfx/select.wav", volume: 0.3 },
-    /** The mouse arriving on something that highlights (a nav link, a letter of the name...).
-     *  Silent until there is a hover.wav to play. */
+    /** The mouse arriving on something that highlights (a nav link, a letter of the name...). */
     hover: { src: "/assets/sfx/hover.wav", volume: 0.25 },
 } as const; // volume: 0 (silent) to 1 (full)
 
@@ -18,11 +17,20 @@ export type Sound = keyof typeof SOUNDS;
 // switched on, so the very first sound eases in instead of landing at full
 // level on a page that has been silent until then.
 const FADE_IN = 0.25; // seconds
+// A sound asked for within this long after a press is held until the engine
+// has switched on (which takes a few milliseconds), so the press's own sound
+// is not lost. Anything later than that, while the engine is still off, is dropped.
+const HOLD_AFTER_PRESS = 300; // milliseconds
+
+type Channel = { volume: GainNode; buffer: AudioBuffer | null };
 
 let context: AudioContext | null = null;
 let master: GainNode | null = null; // every sound passes through this
 let loading = false;
-const channels: Partial<Record<Sound, { volume: GainNode; buffer: AudioBuffer | null }>> = {};
+const channels: Partial<Record<Sound, Channel>> = {};
+// Set while the engine is switching on after a press, and when that press was.
+let waking: Promise<void> | null = null;
+let wokeAt = 0;
 
 // Creates the audio engine and loads the sounds. Safe to call more than once.
 // Call it when the page opens, so everything is ready before the first click.
@@ -39,7 +47,7 @@ export function prepareSounds() {
             const volume = engine.createGain();
             volume.gain.value = level;
             volume.connect(master);
-            const channel = { volume, buffer: null as AudioBuffer | null };
+            const channel: Channel = { volume, buffer: null };
             channels[name] = channel;
             fetch(src)
                 .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject()))
@@ -57,13 +65,14 @@ export function prepareSounds() {
 }
 
 // Browsers keep audio switched off until the visitor first presses something.
-// Call this on a press (mouse down, key down, touch) so the engine is already
-// running by the time a sound is needed.
+// Call this on a press (mouse down, key down, touch), and only on a press: it
+// switches the engine on, which the browser allows only then.
 export function wakeSounds() {
     prepareSounds();
-    if (context?.state !== "suspended") return;
+    if (!context || context.state !== "suspended" || waking) return;
     const engine = context;
-    void engine
+    wokeAt = performance.now();
+    waking = engine
         .resume()
         .then(() => {
             // Just switched on: come up from silence over FADE_IN seconds.
@@ -73,13 +82,14 @@ export function wakeSounds() {
             master.gain.setValueAtTime(0, now);
             master.gain.linearRampToValueAtTime(1, now + FADE_IN);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+            waking = null;
+        });
 }
 
-export function playSound(name: Sound) {
-    wakeSounds();
-    const channel = channels[name];
-    if (!context || !channel?.buffer) return;
+function start(channel: Channel) {
+    if (!context || !channel.buffer) return;
     try {
         // A fresh, lightweight player each time, so quick repeats can overlap.
         const player = context.createBufferSource();
@@ -88,5 +98,21 @@ export function playSound(name: Sound) {
         player.start();
     } catch {
         /* stay silent */
+    }
+}
+
+export function playSound(name: Sound) {
+    const channel = channels[name];
+    if (!context || !channel?.buffer) return;
+    if (context.state === "running") return start(channel);
+    // The engine is off. If a press just switched it on and it is not quite
+    // running yet, play as soon as it is (the press's own click). Otherwise
+    // drop the sound: a sound started while the engine is off would wait and
+    // play the moment it came on, and a dozen hovers before the first click
+    // would pile up that way and all go off at once.
+    if (waking && performance.now() - wokeAt < HOLD_AFTER_PRESS) {
+        void waking.then(() => {
+            if (context?.state === "running") start(channel);
+        });
     }
 }
