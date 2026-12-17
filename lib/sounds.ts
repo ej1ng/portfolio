@@ -9,7 +9,7 @@ const SOUNDS = {
     /** A click that does something: a link, a button, a tab, a star. */
     select: { src: "/assets/sfx/select.wav", volume: 0.3 },
     /** The mouse arriving on something that highlights (a nav link, a letter of the name...). */
-    hover: { make: playHover, volume: 0.06 },
+    hover: { make: playHover, volume: 0.035 },
 } as const satisfies Record<string, Recording | Synth>; // volume: 0 (silent) to 1 (full)
 
 export type Sound = keyof typeof SOUNDS;
