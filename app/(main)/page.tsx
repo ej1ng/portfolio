@@ -1,12 +1,7 @@
-import Intro from "@/components/landing/Intro";
-import styles from "./page.module.css";
+import Landing from "@/components/landing/Landing";
 
-// Landing page: the name and the description. The nav and the grey boxes are
-// shared by every page, so they live in app/(main)/layout.tsx.
+// Landing page: the name and the description (components/landing/Landing.tsx).
+// The nav and the grey boxes are shared by every page, so they live in the layout.
 export default function HomePage() {
-    return (
-        <main className={styles.landing}>
-            <Intro className={styles.intro} />
-        </main>
-    );
+    return <Landing />;
 }

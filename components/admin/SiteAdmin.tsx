@@ -8,6 +8,7 @@ import { GitHubError, REPO, fetchFile, saveFile } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
 import { commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
 import EditableText from "./EditableText";
+import Preview from "./Preview";
 import shelf from "@/components/books/Books.module.css";
 import styles from "./SiteAdmin.module.css";
 
@@ -80,6 +81,7 @@ export default function SiteAdmin() {
     const [stale, setStale] = useState(false); // the draft was made on an older version of the file
     const [status, setStatus] = useState<Status>({ kind: "idle" });
     const [justAdded, setJustAdded] = useState<string | null>(null); // a book whose popup should open at once
+    const [previewOpen, setPreviewOpen] = useState(false);
 
     const changes = useMemo(() => (loaded ? diffSite(saved, draft) : []), [loaded, saved, draft]);
     const pending = (key: string) => changes.some((c) => c.key === key);
@@ -236,8 +238,9 @@ export default function SiteAdmin() {
             <h1 className={styles.title} data-selectable>admin</h1>
             <p className={styles.text}>
                 Everything below is the site&apos;s text, page by page, as it looks on the site. Click any of it to change
-                it, then press commit. One commit on {REPO.branch} carries every change; the site rebuilds in a minute or
-                two. Edits you have not committed stay in this browser.{" "}
+                it, press preview to see the pages with the changes in, then press commit. One commit on {REPO.branch}{" "}
+                carries every change; the site rebuilds in a minute or two. Edits you have not committed stay in this
+                browser.{" "}
                 <button type="button" className={styles.link} onClick={forgetToken}>
                     forget token
                 </button>
@@ -245,6 +248,9 @@ export default function SiteAdmin() {
             <div className={styles.bar}>
                 <button type="button" className={styles.button} disabled={!count || busy} onClick={() => void commit()}>
                     commit
+                </button>
+                <button type="button" className={styles.button} disabled={!loaded} onClick={() => setPreviewOpen(true)}>
+                    preview
                 </button>
                 {count > 0 && (
                     <button type="button" className={styles.link} disabled={busy} onClick={discard}>
@@ -258,6 +264,7 @@ export default function SiteAdmin() {
 
             {loaded && (
                 <>
+                    <Preview site={draft} open={previewOpen} onClose={() => setPreviewOpen(false)} />
                     <section className={styles.section}>
                         <h2 className={styles.heading}>
                             site <span className={styles.hint}>the browser tab, search engines and the rss feed</span>

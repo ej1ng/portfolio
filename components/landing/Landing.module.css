@@ -1,5 +1,5 @@
-/* Landing page. --page-gutter (app/globals.css) is the padding on both sides,
-   so the left and right margins match. */
+/* Landing page (components/landing/Landing.tsx). --page-gutter (app/globals.css)
+   is the padding on both sides, so the left and right margins match. */
 .landing {
     box-sizing: border-box;
     min-height: 100vh;
