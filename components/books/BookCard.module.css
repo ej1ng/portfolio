@@ -285,3 +285,44 @@
 .status a {
     color: inherit;
 }
+
+/* ---- Editing (admin page) ----
+   The popup's details become inputs, in the card's own palette. */
+.edit {
+    box-sizing: border-box;
+    padding: 2px 8px;
+    border: 1px solid color-mix(in srgb, var(--card-accent) 45%, transparent);
+    border-radius: 6px;
+    background-color: var(--card-surface);
+    color: inherit;
+    font: inherit;
+}
+.edit::placeholder {
+    color: color-mix(in srgb, var(--card-accent) 50%, transparent);
+}
+.edit:focus-visible {
+    outline: 1px solid var(--card-accent);
+    outline-offset: 2px;
+}
+/* "02 / [title]": the input takes the rest of the line */
+.headingEdit {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+}
+.editTitle {
+    flex: 1;
+    min-width: 0;
+}
+.editAuthor {
+    width: 20ch;
+    max-width: 100%;
+}
+.editSubtitle {
+    width: 18ch;
+    max-width: 100%;
+    margin-left: 1.2em;
+}
+.editNumber {
+    width: 7ch;
+}

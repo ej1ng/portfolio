@@ -1,0 +1,220 @@
+/* The admin page (components/admin/SiteAdmin.tsx). The page frame and title
+   are the same as the other section pages, so "admin" lines up with "home" in
+   the nav; the rest is this page's own. */
+.page {
+    composes: page from "../ComingSoon.module.css";
+}
+.title {
+    composes: title from "../ComingSoon.module.css";
+}
+
+.text {
+    max-width: 48ch;
+    margin: 0 0 1em;
+    color: color-mix(in srgb, var(--wordmark-color) 70%, transparent);
+}
+.text code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+}
+.text a,
+.link {
+    color: var(--wordmark-color);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+.text a:hover,
+.text a:focus-visible,
+.link:hover,
+.link:focus-visible {
+    background-color: var(--flip-bg);
+    color: var(--flip-color);
+    text-decoration: none;
+    outline: none;
+}
+
+/* A button that reads as a link */
+.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+}
+
+/* The commit button, discard, and a line saying what is happening. It stays
+   at the top of the window while the page scrolls. */
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 0 0 1em;
+    padding: 12px 0;
+    background-color: var(--page-bg);
+}
+.status {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    color: var(--wordmark-color);
+}
+.status a {
+    color: inherit;
+}
+.status[data-kind="error"] {
+    color: #c0392b;
+}
+:global(:root[data-theme="dark"]) .status[data-kind="error"] {
+    color: #ff8a80;
+}
+
+/* The token form */
+.form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 1.6em;
+}
+.label {
+    color: var(--wordmark-color);
+}
+.input {
+    box-sizing: border-box;
+    width: min(36ch, 100%);
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--wordmark-color);
+    border-radius: 0;
+    background: transparent;
+    color: var(--wordmark-color);
+    font: inherit;
+    font-family: var(--font-mono);
+}
+.input:focus-visible {
+    outline: 1px solid var(--wordmark-color);
+    outline-offset: 2px;
+}
+.button {
+    padding: 0.4em 0.8em;
+    border: 1px solid var(--wordmark-color);
+    background: transparent;
+    color: var(--wordmark-color);
+    font: inherit;
+}
+.button:hover:not(:disabled),
+.button:focus-visible {
+    background-color: var(--flip-bg);
+    color: var(--flip-color);
+    outline: none;
+}
+.button:disabled,
+.link:disabled {
+    opacity: 0.5;
+}
+
+/* ---- The pages, one section each ---- */
+.section {
+    margin-top: 3.5em;
+}
+/* The section's name: the page's address, in small type */
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1.2em;
+    margin: 0 0 1.4em;
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    font-weight: 400;
+    color: var(--wordmark-color);
+}
+.hint,
+.path {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: color-mix(in srgb, var(--wordmark-color) 55%, transparent);
+}
+
+/* "site": a label beside each field */
+.fieldRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4em 1.2em;
+    margin-bottom: 1em;
+}
+.fieldLabel {
+    flex: none;
+    width: 10ch;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: color-mix(in srgb, var(--wordmark-color) 55%, transparent);
+}
+.description {
+    max-width: 56ch;
+}
+
+/* "nav": the links side by side, each with its address under it */
+.navRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2em 2.6em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.navItem {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+/* "home": the intro line, in its live style (components/landing/Intro.module.css) */
+.intro {
+    composes: text from "../landing/Intro.module.css";
+}
+
+/* Page titles and notes, in their live style (components/ComingSoon.module.css) */
+.pageTitle {
+    composes: title from "../ComingSoon.module.css";
+}
+.pageNote {
+    composes: note from "../ComingSoon.module.css";
+}
+
+/* "books": the empty cover at the end of the shelf that adds a book */
+.addBook {
+    box-sizing: border-box;
+    width: clamp(150px, 14vw, 210px);
+    aspect-ratio: 2 / 3;
+    padding: 16px;
+    border: 1px dashed color-mix(in srgb, var(--wordmark-color) 50%, transparent);
+    border-radius: 6px 10px 10px 6px;
+    background: transparent;
+    color: var(--wordmark-color);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    transition: border-color 160ms ease-out;
+}
+.addBook:hover,
+.addBook:focus-visible {
+    border-style: solid;
+    border-color: var(--wordmark-color);
+    outline: none;
+}
+
+@media (max-width: 600px) {
+    .addBook {
+        width: 42vw;
+        min-width: 130px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .addBook {
+        transition: none;
+    }
+}

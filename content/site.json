@@ -1,0 +1,51 @@
+{
+    "site": {
+        "title": "Emily Jing",
+        "description": "Emily Jing - computer engineering student at the University of Waterloo. Projects, about me, and contact."
+    },
+    "nav": [
+        {
+            "label": "home",
+            "href": "/"
+        },
+        {
+            "label": "work",
+            "href": "/work"
+        },
+        {
+            "label": "braindump",
+            "href": "/braindump"
+        },
+        {
+            "label": "books",
+            "href": "/books"
+        }
+    ],
+    "home": {
+        "intro": "hi my name is emily and this revamp is a work in progress!"
+    },
+    "work": {
+        "title": "work",
+        "note": "coming soon"
+    },
+    "braindump": {
+        "title": "braindump",
+        "note": "coming soon"
+    },
+    "books": {
+        "title": "books",
+        "list": [
+            {
+                "id": "norwegian-wood",
+                "title": "Norwegian Wood",
+                "author": "Haruki Murakami",
+                "year": 1987,
+                "pages": 296,
+                "status": "read",
+                "subtitle": "ノルウェイの森",
+                "rating": 0,
+                "review": "currently reading... will update!"
+            }
+        ]
+    }
+}
