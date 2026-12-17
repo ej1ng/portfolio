@@ -5,8 +5,9 @@ import siteJson from "@/content/site.json";
 // labels, the intro line, each page's title and note, the books with their
 // stars and reviews, and the site's title and description. The pages read it
 // when the site is built; the admin page (app/(admin)/admin) rewrites it through
-// the GitHub API. Every push to master rebuilds the site, so a committed change
-// is live a minute or two later.
+// the GitHub API, as a commit on its own branch with a pull request into master.
+// Every push to master rebuilds the site, so a change is live a minute or two
+// after its pull request is merged.
 
 export const SITE_URL = "https://emilyjing.com";
 // Where the file lives in the repository (the admin page commits to this path).
