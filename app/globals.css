@@ -63,23 +63,24 @@
 /* =========================================================
    Cursor: a thin plus sign (13px, 27px over clickable things), in the text colour of the current mode.
    To change its colour, edit the two fill='%23......' values in each block
-   (%23 stands for #). The 2x version is the same shape for sharp screens.
+   (%23 stands for #). The 2x version is for sharp screens, with arms 1.5px
+   thick instead of 1px (three device pixels instead of two).
    ========================================================= */
 html {
     --cursor-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 13 13'><path fill='%231355b2' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
-    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 13 13'><path fill='%231355b2' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
+    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 13 13'><path fill='%231355b2' d='M0 5.5h13v1.5H0zM5.5 0h1.5v13H5.5z'/></svg>");
     /* Bigger plus, used over things that can be dragged (the grey boxes) */
     --cursor-big-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 27 27'><path fill='%231355b2' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
-    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54' viewBox='0 0 27 27'><path fill='%231355b2' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
+    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54' viewBox='0 0 27 27'><path fill='%231355b2' d='M0 12.5h27v1.5H0zM12.5 0h1.5v27H12.5z'/></svg>");
     cursor: var(--cursor-1x) 6 6, auto;
     cursor: image-set(var(--cursor-1x) 1x, var(--cursor-2x) 2x) 6 6, auto;
 }
 html[data-theme="dark"] {
     --cursor-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 13 13'><path fill='%239db4ff' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
-    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 13 13'><path fill='%239db4ff' d='M0 6h13v1H0zM6 0h1v13H6z'/></svg>");
+    --cursor-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 13 13'><path fill='%239db4ff' d='M0 5.5h13v1.5H0zM5.5 0h1.5v13H5.5z'/></svg>");
     /* Bigger plus, used over things that can be dragged (the grey boxes) */
     --cursor-big-1x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 27 27'><path fill='%239db4ff' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
-    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54' viewBox='0 0 27 27'><path fill='%239db4ff' d='M0 13h27v1H0zM13 0h1v27H13z'/></svg>");
+    --cursor-big-2x: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54' viewBox='0 0 27 27'><path fill='%239db4ff' d='M0 12.5h27v1.5H0zM12.5 0h1.5v27H12.5z'/></svg>");
 }
 /* Over anything clickable (links, buttons) the plus grows into the bigger one,
    instead of turning into the pointing hand */
