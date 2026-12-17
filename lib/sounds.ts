@@ -14,7 +14,13 @@ const SOUNDS = {
 
 export type Sound = keyof typeof SOUNDS;
 
+// How long the engine takes to come up to full volume when it is first
+// switched on, so the very first sound eases in instead of landing at full
+// level on a page that has been silent until then.
+const FADE_IN = 0.25; // seconds
+
 let context: AudioContext | null = null;
+let master: GainNode | null = null; // every sound passes through this
 let loading = false;
 const channels: Partial<Record<Sound, { volume: GainNode; buffer: AudioBuffer | null }>> = {};
 
@@ -27,10 +33,12 @@ export function prepareSounds() {
         // "interactive" asks the browser for the shortest possible output delay.
         context = new AudioContext({ latencyHint: "interactive" });
         const engine = context;
+        master = engine.createGain();
+        master.connect(engine.destination);
         for (const [name, { src, volume: level }] of Object.entries(SOUNDS) as [Sound, (typeof SOUNDS)[Sound]][]) {
             const volume = engine.createGain();
             volume.gain.value = level;
-            volume.connect(engine.destination);
+            volume.connect(master);
             const channel = { volume, buffer: null as AudioBuffer | null };
             channels[name] = channel;
             fetch(src)
@@ -53,7 +61,19 @@ export function prepareSounds() {
 // running by the time a sound is needed.
 export function wakeSounds() {
     prepareSounds();
-    if (context?.state === "suspended") void context.resume().catch(() => {});
+    if (context?.state !== "suspended") return;
+    const engine = context;
+    void engine
+        .resume()
+        .then(() => {
+            // Just switched on: come up from silence over FADE_IN seconds.
+            if (!master) return;
+            const now = engine.currentTime;
+            master.gain.cancelScheduledValues(now);
+            master.gain.setValueAtTime(0, now);
+            master.gain.linearRampToValueAtTime(1, now + FADE_IN);
+        })
+        .catch(() => {});
 }
 
 export function playSound(name: Sound) {
