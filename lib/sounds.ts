@@ -9,7 +9,7 @@ const SOUNDS = {
     /** A click that does something: a link, a button, a tab, a star. */
     select: { src: "/assets/sfx/select.wav", volume: 0.3 },
     /** The mouse arriving on something that highlights (a nav link, a letter of the name...). */
-    hover: { make: playHover, volume: 0.15 },
+    hover: { make: playHover, volume: 0.1 },
 } as const satisfies Record<string, Recording | Synth>; // volume: 0 (silent) to 1 (full)
 
 export type Sound = keyof typeof SOUNDS;
@@ -34,9 +34,9 @@ const HOVER = {
         breath, and much past 0.3 it starts to sound like sand. */
     breath: 0.15,
     /** Seconds to swell up to full. */
-    attack: 0.08,
+    attack: 0.05,
     /** Seconds to die away again. */
-    release: 0.4,
+    release: 0.22,
 };
 
 // How long the engine takes to come up to full volume when it is first
