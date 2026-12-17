@@ -1,5 +1,5 @@
-/* Wraps every page of the new design. The nav and the grey boxes are placed
-   relative to this, so it must be at least one screen tall. */
+/* Wraps every page of the new design (components/Shell.tsx). The nav and the
+   grey boxes are placed relative to this, so it must be at least one screen tall. */
 .shell {
     position: relative;
     min-height: 100vh;
