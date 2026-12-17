@@ -4,7 +4,7 @@ import siteJson from "@/content/site.json";
 // Every word on the site that is not code lives in content/site.json: the nav
 // labels, the intro line, each page's title and note, the books with their
 // stars and reviews, and the site's title and description. The pages read it
-// when the site is built; the admin page (app/(main)/admin) rewrites it through
+// when the site is built; the admin page (app/(admin)/admin) rewrites it through
 // the GitHub API. Every push to master rebuilds the site, so a committed change
 // is live a minute or two later.
 
