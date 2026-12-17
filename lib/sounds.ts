@@ -39,10 +39,6 @@ const HOVER = {
     release: 0.22,
 };
 
-// How long the engine takes to come up to full volume when it is first
-// switched on, so the very first sound eases in instead of landing at full
-// level on a page that has been silent until then.
-const FADE_IN = 0.25; // seconds
 // A sound asked for within this long after a press is held until the engine
 // has switched on (which takes a few milliseconds), so the press's own sound
 // is not lost. Anything later than that, while the engine is still off, is dropped.
@@ -109,14 +105,6 @@ export function wakeSounds() {
     wokeAt = performance.now();
     waking = engine
         .resume()
-        .then(() => {
-            // Just switched on: come up from silence over FADE_IN seconds.
-            if (!master) return;
-            const now = engine.currentTime;
-            master.gain.cancelScheduledValues(now);
-            master.gain.setValueAtTime(0, now);
-            master.gain.linearRampToValueAtTime(1, now + FADE_IN);
-        })
         .catch(() => {})
         .finally(() => {
             waking = null;
