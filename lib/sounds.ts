@@ -9,7 +9,7 @@ const SOUNDS = {
     /** A click that does something: a link, a button, a tab, a star. */
     select: { src: "/assets/sfx/select.wav", volume: 0.3 },
     /** The mouse arriving on something that highlights (a nav link, a letter of the name...). */
-    hover: { make: playHover, volume: 0.25 },
+    hover: { make: playHover, volume: 0.15 },
 } as const satisfies Record<string, Recording | Synth>; // volume: 0 (silent) to 1 (full)
 
 export type Sound = keyof typeof SOUNDS;
@@ -30,9 +30,9 @@ const HOVER = {
     /** The octave above, mixed into the tone at this fraction. 0 = a pure sine
         (hollow, like a wet glass rim); more adds a little warmth. */
     warmth: 0.22,
-    /** A whisper of filtered air under the tone, 0 to 1. 0 = none; around 0.4 the
-        tone sounds breathed rather than played. */
-    breath: 0.4,
+    /** A whisper of filtered air under the tone, 0 to 1. 0 = none; 0.15 is faint
+        breath, and much past 0.3 it starts to sound like sand. */
+    breath: 0.15,
     /** Seconds to swell up to full. */
     attack: 0.08,
     /** Seconds to die away again. */
@@ -203,13 +203,14 @@ function playHover(engine: AudioContext, out: AudioNode) {
     }
 
     if (HOVER.breath > 0) {
-        // Hiss through a band-pass filter two octaves above the pitch: soft air, no note.
+        // Hiss through a narrow band-pass filter two octaves above the pitch: a soft
+        // "hoo" of air with no note. A wider band (lower Q) sounds sandy.
         const air = engine.createBufferSource();
         air.buffer = hiss(engine);
         const filter = engine.createBiquadFilter();
         filter.type = "bandpass";
         filter.frequency.value = pitch * 4;
-        filter.Q.value = 1;
+        filter.Q.value = 3;
         const gain = engine.createGain();
         gain.gain.value = HOVER.breath;
         air.connect(filter).connect(gain).connect(swell);
