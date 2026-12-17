@@ -3,9 +3,12 @@
 // in memory, so playing it later is instant (the browser's simpler <audio>
 // player takes a noticeable moment to start each time).
 const SOUNDS = {
-    /** Every click anywhere on the site. */
+    /** A click on the page itself: empty space, text, the grey boxes. */
     click: { src: "/assets/sfx/click.wav", volume: 0.3 },
-    /** The mouse arriving on something that highlights (a nav link, a letter of the name...). */
+    /** A click that does something: a link, a button, a tab, a star. */
+    select: { src: "/assets/sfx/select.wav", volume: 0.3 },
+    /** The mouse arriving on something that highlights (a nav link, a letter of the name...).
+     *  Silent until there is a hover.wav to play. */
     hover: { src: "/assets/sfx/hover.wav", volume: 0.25 },
 } as const; // volume: 0 (silent) to 1 (full)
 
@@ -31,13 +34,13 @@ export function prepareSounds() {
             const channel = { volume, buffer: null as AudioBuffer | null };
             channels[name] = channel;
             fetch(src)
-                .then((response) => response.arrayBuffer())
+                .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject()))
                 .then((data) => engine.decodeAudioData(data))
                 .then((decoded) => {
                     channel.buffer = decoded;
                 })
                 .catch(() => {
-                    /* could not load the sound: it stays silent */
+                    /* no such file, or it could not be read: that sound stays silent */
                 });
         }
     } catch {

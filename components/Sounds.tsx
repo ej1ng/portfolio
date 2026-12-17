@@ -3,30 +3,38 @@
 import { useEffect } from "react";
 import { playSound, prepareSounds, wakeSounds } from "@/lib/sounds";
 
-// Things that light up when the mouse arrives on them (the colour-flip block on
-// the nav links, the toggle and the buttons, the outline on a book cover, a
-// letter of the name). Plain text and the grey boxes are not in this list, so
-// they stay quiet.
-const HIGHLIGHTS = "a, button, [role='button'], [role='radio'], summary, .wordmark-hit";
+// Things that do something when pressed: links, buttons, tabs, the star tiles.
+// Pressing one of these plays the "select" sound instead of the plain click.
+const PRESSABLE = "a, button, [role='button'], [role='radio'], summary";
+// Things that light up when the mouse arrives on them: the pressable things
+// (the colour-flip block on a nav link, the outline on a book cover) and the
+// letters of the name. Plain text and the grey boxes are not in this list.
+const HIGHLIGHTS = `${PRESSABLE}, .wordmark-hit`;
 
-// Plays the site's sounds: the click for every click anywhere, and the hover
-// tick each time the mouse moves onto something that highlights. It draws
-// nothing; it is placed once in app/layout.tsx. The sounds themselves are in
-// lib/sounds.ts.
+// A switched-off button neither lights up nor does anything, so it is treated as plain page.
+const live = (target: Element | null) => target && !target.matches(":disabled, [aria-disabled='true']");
+const pressedThing = (e: Event) => (e.target as Element | null)?.closest?.(PRESSABLE) ?? null;
+
+// Plays the site's sounds. It draws nothing; it is placed once in app/layout.tsx.
+// The sounds themselves are in lib/sounds.ts.
+//  - "select" for a press on a link, button, tab or star; "click" for a press
+//    anywhere else on the page
+//  - "hover" each time the mouse moves onto something that highlights
 export default function Sounds() {
     useEffect(() => {
         // Load the sounds as soon as the page opens, and switch the audio engine on
         // at the first press, so there is nothing left to wait for at click time.
         prepareSounds();
         const onPress = () => wakeSounds();
+        const press = (e: Event) => playSound(live(pressedThing(e)) ? "select" : "click");
         // Mouse: play when the button is released (also at the end of a drag).
         const onPointerUp = (e: PointerEvent) => {
-            if (e.pointerType === "mouse" && e.button === 0) playSound("click");
+            if (e.pointerType === "mouse" && e.button === 0) press(e);
         };
         // Touch and keyboard: play on a finished tap / Enter press instead, so
         // scrolling with a finger stays silent.
         const onClick = (e: MouseEvent) => {
-            if ((e as PointerEvent).pointerType !== "mouse") playSound("click");
+            if ((e as PointerEvent).pointerType !== "mouse") press(e);
         };
         // Hover: once each time the mouse enters a highlighted thing (not again
         // while it moves around inside it). Fingers do not hover, so touch is silent.
@@ -36,8 +44,7 @@ export default function Sounds() {
             const target = (e.target as Element | null)?.closest?.(HIGHLIGHTS) ?? null;
             if (target === hovered) return;
             hovered = target;
-            // A switched-off button does not light up, so it makes no sound either.
-            if (target && !target.matches(":disabled, [aria-disabled='true']")) playSound("hover");
+            if (live(target)) playSound("hover");
         };
         // "true" = hear the event before anything on the page can swallow it.
         document.addEventListener("pointerdown", onPress, true);
