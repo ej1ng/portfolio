@@ -7,7 +7,8 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = { title: SITE.braindump.title };
 
 // Notes from the Braindump/ folder of my Obsidian vault, newest first.
-// `npm run sync-journal` copies them into content/braindump (scripts/sync-journal.mjs).
+// `npm run sync-journal` copies them into content/braindump (scripts/sync-journal.mjs);
+// the "update" button in the admin page's braindump section does the same on GitHub.
 // Until there are any, the page shows the note set on the admin page.
 export default function BraindumpPage() {
     const entries = getBraindump();

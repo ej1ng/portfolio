@@ -3,12 +3,16 @@
 //   npm run sync-journal                     (vault at ~/obsidian-vault)
 //   VAULT=/path/to/vault npm run sync-journal
 //
+// The "update" button in the braindump section of the admin page runs this on
+// GitHub and commits the result (.github/workflows/sync-braindump.yml).
+//
 // Only the vault folders listed in KINDS are ever read. For each one that
 // exists, content/<kind> and public/<kind>/images are wiped and rebuilt from
 // its .md files (a folder missing from the vault leaves the site's copy alone).
 // Obsidian's own syntax is turned into plain Markdown on the way: ![[photo.png]]
 // embeds become image links (and the image is copied), and [[Note]] links
 // become plain text. File names are made URL-safe ("testing 1.md" -> testing-1).
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -93,6 +97,27 @@ function findInVault(name) {
         walk(VAULT);
     }
     return vaultFiles.get(name) ?? null;
+}
+
+// The day a note was created: the earlier of the file's creation time and the
+// date it was first committed to the vault's git history. On a fresh checkout
+// (the sync-braindump workflow) every file was "created" at checkout, so only
+// the git date is right there; a file not committed yet has only its creation time.
+function createdOn(file) {
+    const stat = fs.statSync(file);
+    const candidates = [stat.birthtime.getTime() > 0 ? stat.birthtime : stat.mtime];
+    try {
+        const log = execFileSync("git", ["log", "--diff-filter=A", "--follow", "--format=%aI", "--", file], {
+            cwd: VAULT,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+        }).trim();
+        const oldest = log.split("\n").filter(Boolean).at(-1);
+        if (oldest) candidates.push(new Date(oldest));
+    } catch {
+        /* not a git repository, or git is not installed: the file time will do */
+    }
+    return new Date(Math.min(...candidates.map((d) => d.getTime())));
 }
 
 // The first "# heading" in a note, and the note without it.
@@ -195,12 +220,10 @@ function syncKind({ vaultFolder, kind, publishByDefault }) {
             // Fill in whatever frontmatter the note did not have, and write it all out.
             const { data, content } = matter(text);
             const { heading, rest } = takeHeading(content);
-            const stat = fs.statSync(file);
-            const created = stat.birthtime.getTime() > 0 ? stat.birthtime : stat.mtime;
             const frontmatter = {
                 ...data,
                 title: data.title ?? heading ?? path.basename(file, ".md"),
-                date: data.date instanceof Date ? dateString(data.date) : (data.date ?? localDateString(created)),
+                date: data.date instanceof Date ? dateString(data.date) : (data.date ?? localDateString(createdOn(file))),
                 status: "public",
             };
             output = matter.stringify(heading && !data.title ? rest : content, frontmatter);
