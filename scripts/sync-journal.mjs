@@ -26,7 +26,8 @@ const VAULT = path.resolve(process.env.VAULT ?? path.join(os.homedir(), "obsidia
 //  - Journal/ and Log/: a note is published only if its frontmatter says `status: public`.
 //  - Braindump/: every note is published unless its frontmatter says `status: draft`.
 //    Frontmatter is optional there: a missing title is taken from the note's first
-//    "# heading" or its file name, and a missing date is when the file was created.
+//    "# heading" or its file name, and a missing date is the one the note already
+//    has on the site, or else the day the file was created (see createdOn).
 const KINDS = [
     { vaultFolder: "Journal", kind: "journal", publishByDefault: false },
     { vaultFolder: "Log", kind: "log", publishByDefault: false },
@@ -139,6 +140,24 @@ function syncKind({ vaultFolder, kind, publishByDefault }) {
         return;
     }
 
+    // The dates the site already shows, by file name, so a note whose date was
+    // guessed once keeps it: the guess can differ from one machine to another
+    // (see createdOn), and a date that moves around is worse than one that is a
+    // day off. A date written in the note's own frontmatter still wins.
+    const knownDates = new Map();
+    if (publishByDefault && fs.existsSync(contentDir)) {
+        for (const name of fs.readdirSync(contentDir)) {
+            if (!name.endsWith(".md")) continue;
+            try {
+                const { date } = matter(fs.readFileSync(path.join(contentDir, name), "utf8")).data;
+                if (date instanceof Date) knownDates.set(name, dateString(date));
+                else if (typeof date === "string" && date) knownDates.set(name, date);
+            } catch {
+                /* an unreadable file is simply rewritten */
+            }
+        }
+    }
+
     fs.rmSync(contentDir, { recursive: true, force: true });
     fs.rmSync(imagesDir, { recursive: true, force: true });
     fs.mkdirSync(contentDir, { recursive: true });
@@ -223,7 +242,10 @@ function syncKind({ vaultFolder, kind, publishByDefault }) {
             const frontmatter = {
                 ...data,
                 title: data.title ?? heading ?? path.basename(file, ".md"),
-                date: data.date instanceof Date ? dateString(data.date) : (data.date ?? localDateString(createdOn(file))),
+                date:
+                    data.date instanceof Date
+                        ? dateString(data.date)
+                        : (data.date ?? knownDates.get(name) ?? localDateString(createdOn(file))),
                 status: "public",
             };
             output = matter.stringify(heading && !data.title ? rest : content, frontmatter);
