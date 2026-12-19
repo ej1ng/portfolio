@@ -1,7 +1,0 @@
----
-title: hiih
-date: '2026-12-19'
-status: public
----
-
-dd
