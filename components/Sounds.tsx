@@ -7,8 +7,8 @@ import { playSound, prepareSounds, wakeSounds } from "@/lib/sounds";
 // Pressing one of these plays the "select" sound instead of the plain click.
 const PRESSABLE = "a, button, [role='button'], [role='radio'], summary";
 // Things that make the hover sound when the mouse arrives on them: only the
-// letters of the name and the nav links at the top left. They are marked with
-// data-hover-sound (components/Wordmark.tsx, components/nav/SiteNav.tsx).
+// letters of the name at the top left, marked with data-hover-sound
+// (components/Wordmark.tsx).
 // Nothing else on the page sounds on hover.
 const HIGHLIGHTS = "[data-hover-sound]";
 
@@ -20,7 +20,7 @@ const pressedThing = (e: Event) => (e.target as Element | null)?.closest?.(PRESS
 // The sounds themselves are in lib/sounds.ts.
 //  - "select" for a press on a link, button, tab or star; "click" for a press
 //    anywhere else on the page
-//  - "hover" each time the mouse moves onto a letter of the name or a nav link
+//  - "hover" each time the mouse moves onto a letter of the name
 export default function Sounds() {
     useEffect(() => {
         // Load the sounds as soon as the page opens, and switch the audio engine on
