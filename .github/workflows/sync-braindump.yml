@@ -42,7 +42,11 @@ jobs:
       - name: Commit what changed
         id: commit
         run: |
-          git add content/braindump public/braindump
+          # Either folder may not exist yet (no images until a note has one), and
+          # git refuses a path that matches nothing, so each is staged on its own.
+          for folder in content/braindump public/braindump; do
+            git add -A -- "$folder" 2>/dev/null || true
+          done
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0
