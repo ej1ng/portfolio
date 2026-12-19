@@ -114,6 +114,15 @@
     opacity: 0.5;
 }
 
+/* The braindump section's update button and its status line */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 1.5em;
+}
+
 /* ---- The pages, one section each ---- */
 .section {
     margin-top: 3.5em;

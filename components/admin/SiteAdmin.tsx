@@ -7,6 +7,7 @@ import Wordmark from "@/components/Wordmark";
 import { GitHubError, REPO, fetchFile, saveFile } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
 import { commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
+import BraindumpSync from "./BraindumpSync";
 import EditableText from "./EditableText";
 import Preview from "./Preview";
 import shelf from "@/components/books/Books.module.css";
@@ -208,7 +209,8 @@ export default function SiteAdmin() {
                 </p>
                 <p className={styles.text}>
                     Make one <a href={TOKEN_URL} target="_blank" rel="noreferrer">here</a>: fine-grained, repository access
-                    only {REPO.owner}/{REPO.name}, permission Contents: read and write.
+                    only {REPO.owner}/{REPO.name}, permissions Contents: read and write (to commit) and Actions: read and
+                    write (for the braindump update button).
                 </p>
                 <form className={styles.form} onSubmit={submitToken}>
                     <label className={styles.label} htmlFor="github-token">token</label>
@@ -343,6 +345,7 @@ export default function SiteAdmin() {
                                 className={styles.pageNote}
                                 pending={pending(`${page}.note`)}
                             />
+                            {page === "braindump" && <BraindumpSync token={token} />}
                         </section>
                     ))}
 
@@ -418,7 +421,7 @@ function StatusLine({ status, count, stale }: { status: Status; count: number; s
 function describe(e: unknown) {
     if (e instanceof GitHubError) {
         if (e.status === 401) return "GitHub did not accept the token. Forget it and paste a new one.";
-        if (e.status === 403) return "The token is not allowed to write this repository (needs Contents: read and write).";
+        if (e.status === 403) return "The token is not allowed to do that here (needs Contents and Actions: read and write).";
         if (e.status === 409) return "The file changed in the meantime; it has been reloaded. Try again.";
         return `GitHub said: ${e.message} (${e.status})`;
     }

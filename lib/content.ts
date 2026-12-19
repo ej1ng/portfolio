@@ -3,9 +3,9 @@ import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
 
-// All site content lives in Markdown files under content/.
-// content/journal and content/log are filled by `npm run sync-journal`;
-// content/projects is edited by hand.
+// Posts live in Markdown files under content/. content/journal, content/log
+// and content/braindump are filled from the Obsidian vault by `npm run
+// sync-journal`; content/projects is edited by hand.
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
 const postFields = {
@@ -22,6 +22,9 @@ const journalSchema = z.object({
 });
 
 const logSchema = z.object(postFields);
+
+// Braindump notes are public unless they say otherwise (the sync fills this in).
+const braindumpSchema = z.object({ ...postFields, status: postFields.status.default("public") });
 
 const projectSchema = z.object({
     title: z.string(),
@@ -40,6 +43,7 @@ type Entry<T> = T & { id: string; content: string };
 
 export type JournalEntry = Entry<z.infer<typeof journalSchema>>;
 export type LogEntry = Entry<z.infer<typeof logSchema>>;
+export type BraindumpEntry = Entry<z.infer<typeof braindumpSchema>>;
 export type Project = Entry<z.infer<typeof projectSchema>>;
 
 // Read every .md file in content/<folder>. The id is the file name without ".md".
@@ -87,6 +91,11 @@ export function getJournal(): JournalEntry[] {
 /** Public log posts, newest first. */
 export function getLog(): LogEntry[] {
     return publicNewestFirst(readCollection("log", logSchema));
+}
+
+/** Public braindump notes, newest first. */
+export function getBraindump(): BraindumpEntry[] {
+    return publicNewestFirst(readCollection("braindump", braindumpSchema));
 }
 
 /** All projects, sorted by their `order` field. */
