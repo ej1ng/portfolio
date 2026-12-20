@@ -3,8 +3,8 @@
 // content/site.json with it) and running a workflow (the braindump "update"
 // button, components/admin/BraindumpSync.tsx).
 
-// Where the site lives on GitHub. Commits go to this branch, and every push to
-// it rebuilds the site (.github/workflows/deploy.yml).
+// Where the site lives on GitHub. Commits go to this branch, and Vercel
+// rebuilds the site on every push to it.
 export const REPO = { owner: "ej1ng", name: "portfolio", branch: "master" } as const;
 
 const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}/`;

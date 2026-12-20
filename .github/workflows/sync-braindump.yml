@@ -1,6 +1,5 @@
 # Copies the Braindump/ notes from the Obsidian vault into this repository and
-# commits them to master, which rebuilds the site (deploy.yml). It never runs on
-# its own: the "update" button in the braindump section of the admin page
+# commits them to master, which Vercel then rebuilds. It never runs on its own: the "update" button in the braindump section of the admin page
 # (components/admin/BraindumpSync.tsx) starts it, or the "Run workflow" button
 # on GitHub does.
 #
@@ -14,7 +13,6 @@ on:
 
 permissions:
   contents: write # to push the synced notes
-  actions: write # to start the deploy afterwards
 
 concurrency:
   group: sync-braindump
@@ -40,7 +38,6 @@ jobs:
       - run: npm ci
       - run: VAULT="$GITHUB_WORKSPACE/vault" npm run sync-journal
       - name: Commit what changed
-        id: commit
         run: |
           # Either folder may not exist yet (no images until a note has one), and
           # git refuses a path that matches nothing, so each is staged on its own.
@@ -55,10 +52,3 @@ jobs:
           git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
           git commit -m "Sync braindump from the vault"
           git push origin HEAD:master
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
-      # A push made by a workflow does not start other workflows on its own, so
-      # the deploy is started here.
-      - if: steps.commit.outputs.pushed == 'true'
-        run: gh workflow run deploy.yml --ref master
-        env:
-          GH_TOKEN: ${{ github.token }}
