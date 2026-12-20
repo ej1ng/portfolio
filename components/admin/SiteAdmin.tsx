@@ -17,7 +17,8 @@ import styles from "./SiteAdmin.module.css";
 const TOKEN_KEY = "github-token";
 // ...and uncommitted edits under this one, so they survive closing the page.
 const DRAFT_KEY = "site-draft";
-const ACTIONS_URL = `https://github.com/${REPO.owner}/${REPO.name}/actions`;
+// Where Vercel lists the site's builds.
+const DEPLOYMENTS_URL = "https://vercel.com/ej1ngs-projects/portfolio/deployments";
 const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 
 type Status = { kind: "idle" } | { kind: "loading" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
@@ -407,8 +408,8 @@ function StatusLine({ status, count, stale }: { status: Status; count: number; s
             ) : (
                 <>
                     committed. the site is rebuilding (
-                    <a href={ACTIONS_URL} target="_blank" rel="noreferrer">
-                        actions
+                    <a href={DEPLOYMENTS_URL} target="_blank" rel="noreferrer">
+                        vercel
                     </a>
                     ).
                 </>
