@@ -1,4 +1,4 @@
-import { getJournal, getLog } from "@/lib/content";
+import { getBraindump } from "@/lib/content";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 // Generated once at build time and written to out/rss.xml.
@@ -14,11 +14,8 @@ function escapeXml(text: string): string {
 }
 
 export function GET() {
-    // getJournal() and getLog() only return public entries.
-    const items = [
-        ...getJournal().map((entry) => ({ ...entry, url: `${SITE_URL}/journal/${entry.id}/`, category: "Journal" })),
-        ...getLog().map((post) => ({ ...post, url: `${SITE_URL}/log/#${post.id}`, category: "Log" })),
-    ].sort((a, b) => b.date.getTime() - a.date.getTime());
+    // The braindump notes, newest first (getBraindump() only returns public ones).
+    const items = getBraindump().map((entry) => ({ ...entry, url: `${SITE_URL}/braindump/${entry.id}/`, category: "Braindump" }));
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">

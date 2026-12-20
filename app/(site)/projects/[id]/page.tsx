@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import PostList from "@/components/PostList";
-import { atLeastOne, getJournal, getProjects } from "@/lib/content";
+import { atLeastOne, getProjects } from "@/lib/content";
 import { renderMarkdown } from "@/lib/markdown";
 
 type Props = { params: Promise<{ id: string }> };
@@ -46,8 +45,6 @@ export default async function ProjectPage({ params }: Props) {
     if (!project) notFound();
 
     const html = await renderMarkdown(project.content);
-    // Build log: public journal entries whose `project` field is this project's id.
-    const buildLog = getJournal().filter((entry) => entry.project === project.id);
 
     return (
         <article className="page">
@@ -79,15 +76,6 @@ export default async function ProjectPage({ params }: Props) {
             )}
 
             {html && <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
-
-            <section className="build-log">
-                <h2 className="latest-heading">Build log</h2>
-                {buildLog.length === 0 ? (
-                    <p className="post-list-summary">no journal entries for this project yet.</p>
-                ) : (
-                    <PostList posts={buildLog} hrefFor={(post) => `/journal/${post.id}`} />
-                )}
-            </section>
 
             <p className="back-link">
                 <Link href="/projects">← all projects</Link>

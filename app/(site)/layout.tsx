@@ -1,7 +1,7 @@
 import Link from "next/link";
 import "./site.css";
 
-// Navbar and footer for the journal, log and project pages.
+// Navbar and footer for the project pages.
 // These pages still use the previous design (site.css).
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
     return (
@@ -13,12 +13,6 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
                 <div className="nav-options">
                     <Link href="/projects" className="button">
                         projects
-                    </Link>
-                    <Link href="/log" className="button">
-                        log
-                    </Link>
-                    <Link href="/journal" className="button">
-                        journal
                     </Link>
                 </div>
             </nav>

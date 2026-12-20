@@ -12,7 +12,7 @@ const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans", dis
 // Monospace face, used on the book cards and their popups (--font-mono in app/globals.css).
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 // Hand-drawn display face, used for the big line on the book cards and popups
-// (--font-display in app/globals.css). The same file the journal pages use.
+// (--font-display in app/globals.css). The same file the project pages use.
 const aubrey = localFont({ src: "../public/assets/fonts/Aubrey.ttf", variable: "--font-aubrey", display: "swap" });
 
 // Runs before the page paints, so there is no flash of the wrong theme.
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 // The landing page (app/page.tsx) renders straight into <body>.
-// The journal, log and project pages add their navbar and footer in app/(site)/layout.tsx.
+// The project pages add their navbar and footer in app/(site)/layout.tsx.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${aubrey.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>

@@ -1,4 +1,4 @@
-/* Styles for the journal, log and project pages. The landing page uses app/globals.css. */
+/* Styles for the project pages. The landing page uses app/globals.css. */
 /* =========================================================
    Fonts
    ========================================================= */
@@ -55,7 +55,7 @@
 html {
     scroll-behavior: smooth;
 }
-/* .site wraps the journal, log and project pages (see app/(site)/layout.tsx) */
+/* .site wraps the project pages (see app/(site)/layout.tsx) */
 .site {
     min-height: 100vh; /* these pages stay light even when the landing page is in night mode */
     background-color: var(--color-bg);
@@ -608,7 +608,7 @@ html {
 }
 
 /* =========================================================
-   Journal, log and project pages (added with the Next.js conversion).
+   Project pages (added with the Next.js conversion).
    Everything below is new; it reuses the tokens at the top of this file.
    ========================================================= */
 
@@ -668,34 +668,10 @@ html {
     color: var(--color-bg);
 }
 
-/* Lists of posts (journal index, tag pages, build logs, homepage) */
-.post-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-.post-list-item {
-    margin-bottom: 28px;
-}
-.post-date,
 .post-meta {
     font-family: var(--font-body);
     font-size: 14px;
     color: var(--color-purple-dark);
-}
-.post-date {
-    display: block;
-}
-.post-list-title {
-    font-family: var(--font-body);
-    font-size: clamp(18px, 1.5vw, 22px);
-    font-weight: 600;
-}
-.post-list-summary {
-    margin: 4px 0 0;
-    font-family: var(--font-body);
-    font-size: clamp(15px, 1.05vw, 17px);
-    color: var(--color-text);
 }
 
 /* A single post */
@@ -735,22 +711,6 @@ html {
     font-size: 15px;
 }
 
-/* Log stream */
-.log-post {
-    padding: 28px 0;
-    border-bottom: 2px solid var(--color-lavender);
-    scroll-margin-top: var(--nav-height); /* /log#id doesn't hide the post under the navbar */
-}
-.log-post:target {
-    padding-left: 16px;
-    border-left: 4px solid var(--color-purple);
-}
-.log-title {
-    margin: 4px 0 8px;
-    font-size: clamp(20px, 1.8vw, 26px);
-    font-weight: 600;
-}
-
 /* Project page */
 .project-page-logo {
     width: 0.8em;
@@ -764,10 +724,6 @@ html {
     border-radius: 15px;
     box-shadow: 6px 6px 0 var(--color-purple);
 }
-.build-log {
-    margin-top: 48px;
-}
-
 /* Homepage "latest" section */
 .latest-block {
     width: var(--content-width);
