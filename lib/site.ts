@@ -5,8 +5,9 @@ import siteJson from "@/content/site.json";
 // labels, the intro line, each page's title and note, the books with their
 // stars and reviews, and the site's title and description. The pages read it
 // when the site is built; the admin page (app/(admin)/admin) rewrites it through
-// the GitHub API. Vercel rebuilds the site on every push to master, so a
-// committed change is live about a minute later.
+// the GitHub API, as a commit on its own branch with a pull request into master.
+// Vercel rebuilds the site on every push to master, so a change is live about a
+// minute after its pull request is merged.
 
 export const SITE_URL = "https://emilyjing.com";
 // Where the file lives in the repository (the admin page commits to this path).

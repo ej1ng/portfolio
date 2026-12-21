@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import BookCard from "@/components/books/BookCard";
 import Wordmark from "@/components/Wordmark";
-import { GitHubError, REPO, fetchFile, saveFile } from "@/lib/github";
+import { GitHubError, REPO, branchTip, createBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
-import { commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
+import { branchName, commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
 import BraindumpSync from "./BraindumpSync";
 import EditableText from "./EditableText";
 import Preview from "./Preview";
@@ -15,13 +15,19 @@ import styles from "./SiteAdmin.module.css";
 
 // The browser remembers the token under this key...
 const TOKEN_KEY = "github-token";
-// ...and uncommitted edits under this one, so they survive closing the page.
+// ...and uncommitted edits under this one, so they survive closing the page...
 const DRAFT_KEY = "site-draft";
-// Where Vercel lists the site's builds.
-const DEPLOYMENTS_URL = "https://vercel.com/ej1ngs-projects/portfolio/deployments";
+// ...and the pull request the last commit opened, until it is merged.
+const PR_KEY = "site-pull-request";
 const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 
-type Status = { kind: "idle" } | { kind: "loading" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
+type Status =
+    | { kind: "idle" }
+    | { kind: "loading" }
+    | { kind: "saving" }
+    /** Just committed: `opened` if this commit opened the pull request, else it was added to the open one. */
+    | { kind: "saved"; opened: boolean }
+    | { kind: "error"; message: string };
 
 // The draft kept in the browser, with the version of the file it was based on.
 type Draft = { sha: string | null; site: Site };
@@ -62,12 +68,34 @@ function writeDraft(draft: Draft | null) {
     }
 }
 
+function readPullRequest(): PullRequest | null {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(PR_KEY) ?? "null");
+        if (!parsed || typeof parsed.number !== "number" || typeof parsed.branch !== "string" || typeof parsed.url !== "string") return null;
+        return { number: parsed.number, branch: parsed.branch, url: parsed.url };
+    } catch {
+        return null;
+    }
+}
+
+function writePullRequest(pr: PullRequest | null) {
+    try {
+        if (pr) localStorage.setItem(PR_KEY, JSON.stringify(pr));
+        else localStorage.removeItem(PR_KEY);
+    } catch {
+        /* storage blocked: the pull request is forgotten when the page is left */
+    }
+}
+
 // The private side of the site. Every page's text is laid out here in its own
 // style and can be typed into where it stands; the books open the same popup
 // as on the books page, with everything in it editable. The edits are a draft:
 // nothing reaches GitHub until "commit" is pressed, which writes every change
-// as one commit of content/site.json and so rebuilds the site. The draft is
-// kept in this browser, so it is still there after closing the page.
+// as one commit of content/site.json on a branch named after the change
+// (admin/rate-norwegian-wood-4-5) and opens a pull request for it. Merging the
+// pull request rebuilds the site. While it is open, the admin reads from and
+// commits to its branch, so further edits join the same pull request. The
+// draft is kept in this browser, so it is still there after closing the page.
 //
 // Only someone holding a GitHub token for the repository can commit, so the
 // page can be public: without a token it does nothing. The token stays in this
@@ -81,6 +109,7 @@ export default function SiteAdmin() {
     const [sha, setSha] = useState<string | null>(null);
     const [loaded, setLoaded] = useState(false); // true once GitHub has been read
     const [stale, setStale] = useState(false); // the draft was made on an older version of the file
+    const [pr, setPr] = useState<PullRequest | null>(null); // the open pull request from the admin, if any
     const [status, setStatus] = useState<Status>({ kind: "idle" });
     const [justAdded, setJustAdded] = useState<string | null>(null); // a book whose popup should open at once
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -91,7 +120,13 @@ export default function SiteAdmin() {
     const load = useCallback(async (t: string) => {
         setStatus({ kind: "loading" });
         try {
-            const file = await fetchFile(t, SITE_PATH);
+            // A pull request left open by an earlier commit: keep working on its branch.
+            // Once it has been merged (or closed) the live branch is read instead.
+            let open = readPullRequest();
+            if (open && !(await pullRequestOpen(t, open.number))) open = null;
+            writePullRequest(open);
+            setPr(open);
+            const file = await fetchFile(t, SITE_PATH, open?.branch);
             // No file yet (not committed on this branch): start from what the site was built with.
             const current = file ? parseSite(JSON.parse(file.text)) : SITE;
             const fileSha = file?.sha ?? null;
@@ -147,6 +182,7 @@ export default function SiteAdmin() {
         setDraft(SITE);
         setSha(null);
         setStale(false);
+        setPr(null);
         setStatus({ kind: "idle" });
     }
 
@@ -175,7 +211,9 @@ export default function SiteAdmin() {
         setStale(false);
     };
 
-    // Writes every pending change to GitHub as one commit.
+    // Writes every pending change to GitHub as one commit. The first commit makes
+    // a branch named after the change and opens a pull request; while that is
+    // open, later commits go onto the same branch.
     async function commit() {
         if (!token || !changes.length) return;
         if (draft.books.list.some((b) => !b.title.trim())) {
@@ -185,12 +223,31 @@ export default function SiteAdmin() {
         setStatus({ kind: "saving" });
         try {
             const final = finalizeBooks(draft);
-            const newSha = await saveFile(token, SITE_PATH, serializeSite(final), sha, commitMessage(changes));
-            setSha(newSha);
+            const message = commitMessage(changes);
+            let target = pr;
+            if (!target) {
+                // A new branch off the live branch's current commit. If the name is
+                // taken (the same change made before, its pull request closed without
+                // merging), number it.
+                const tip = await branchTip(token, REPO.branch);
+                const base = branchName(changes);
+                let branch = base;
+                for (let n = 2; !(await createBranch(token, branch, tip)); n++) branch = `${base}-${n}`;
+                await saveFile(token, SITE_PATH, serializeSite(final), sha, message, branch);
+                const body = changes.map((c) => `- ${c.sentence}`).join("\n");
+                target = await openPullRequest(token, branch, message, body);
+                writePullRequest(target);
+                setPr(target);
+            } else {
+                await saveFile(token, SITE_PATH, serializeSite(final), sha, message, target.branch);
+            }
+            // The file's sha on the branch is now whatever this commit wrote.
+            const written = await fetchFile(token, SITE_PATH, target.branch);
+            setSha(written?.sha ?? null);
             setSaved(final);
             setDraft(final);
             setStale(false);
-            setStatus({ kind: "saved" });
+            setStatus({ kind: "saved", opened: target !== pr });
         } catch (e) {
             setStatus({ kind: "error", message: describe(e) });
             // The file changed under us (e.g. edited elsewhere): pick up the new version.
@@ -206,12 +263,12 @@ export default function SiteAdmin() {
                 <h1 className={styles.title} data-selectable>admin</h1>
                 <p className={styles.text}>
                     To edit the site, paste a GitHub token. It stays in this browser and is only sent to GitHub, where
-                    it is used to commit <code>{SITE_PATH}</code> on {REPO.branch}.
+                    it is used to commit <code>{SITE_PATH}</code> and open a pull request into {REPO.branch}.
                 </p>
                 <p className={styles.text}>
                     Make one <a href={TOKEN_URL} target="_blank" rel="noreferrer">here</a>: fine-grained, repository access
-                    only {REPO.owner}/{REPO.name}, permissions Contents: read and write (to commit) and Actions: read and
-                    write (for the braindump update button).
+                    only {REPO.owner}/{REPO.name}, permissions Contents: read and write (to commit), Pull requests: read
+                    and write (to open the pull request) and Actions: read and write (for the braindump update button).
                 </p>
                 <form className={styles.form} onSubmit={submitToken}>
                     <label className={styles.label} htmlFor="github-token">token</label>
@@ -234,16 +291,17 @@ export default function SiteAdmin() {
 
     const busy = status.kind === "saving" || status.kind === "loading";
     const count = changes.length;
-    const statusLine = <StatusLine status={status} count={count} stale={stale} />;
+    const statusLine = <StatusLine status={status} count={count} stale={stale} pr={pr} />;
 
     return (
         <main className={styles.page}>
             <h1 className={styles.title} data-selectable>admin</h1>
             <p className={styles.text}>
                 Everything below is the site&apos;s text, page by page, as it looks on the site. Click any of it to change
-                it, press preview to see the pages with the changes in, then press commit. One commit on {REPO.branch}{" "}
-                carries every change; the site rebuilds in a minute or two. Edits you have not committed stay in this
-                browser.{" "}
+                it, press preview to see the pages with the changes in, then press commit. That makes one commit with
+                every change, on a branch named after it, and opens a pull request into {REPO.branch}; merge it on GitHub
+                and the site rebuilds in a minute or two. Until it is merged, further commits join the same pull
+                request. Edits you have not committed stay in this browser.{" "}
                 <button type="button" className={styles.link} onClick={forgetToken}>
                     forget token
                 </button>
@@ -388,32 +446,30 @@ export default function SiteAdmin() {
     );
 }
 
-function StatusLine({ status, count, stale }: { status: Status; count: number; stale: boolean }) {
+function StatusLine({ status, count, stale, pr }: { status: Status; count: number; stale: boolean; pr: PullRequest | null }) {
+    const link = pr && (
+        <a href={pr.url} target="_blank" rel="noreferrer">
+            pull request #{pr.number}
+        </a>
+    );
     const pendingLine = (
         <>
             {count === 1 ? "1 change" : `${count} changes`} not committed yet
+            {pr && <> (a commit adds them to {link})</>}
             {stale && <> (made on an older version of the file than the one on GitHub now, which a commit will replace)</>}
         </>
     );
     switch (status.kind) {
         case "idle":
-            return count ? pendingLine : <>nothing to commit</>;
+            if (count) return pendingLine;
+            return pr ? <>nothing to commit. {link} is waiting to be merged.</> : <>nothing to commit</>;
         case "loading":
             return <>reading from GitHub…</>;
         case "saving":
             return <>committing…</>;
         case "saved":
-            return count ? (
-                pendingLine
-            ) : (
-                <>
-                    committed. the site is rebuilding (
-                    <a href={DEPLOYMENTS_URL} target="_blank" rel="noreferrer">
-                        vercel
-                    </a>
-                    ).
-                </>
-            );
+            if (count) return pendingLine;
+            return status.opened ? <>committed and {link} opened. merge it and the site rebuilds.</> : <>committed to {link}. merge it and the site rebuilds.</>;
         case "error":
             return <>{status.message}</>;
     }
@@ -422,7 +478,7 @@ function StatusLine({ status, count, stale }: { status: Status; count: number; s
 function describe(e: unknown) {
     if (e instanceof GitHubError) {
         if (e.status === 401) return "GitHub did not accept the token. Forget it and paste a new one.";
-        if (e.status === 403) return "The token is not allowed to do that here (needs Contents and Actions: read and write).";
+        if (e.status === 403) return "The token is not allowed to do that here (it needs Contents, Pull requests and Actions, all read and write).";
         if (e.status === 409) return "The file changed in the meantime; it has been reloaded. Try again.";
         return `GitHub said: ${e.message} (${e.status})`;
     }

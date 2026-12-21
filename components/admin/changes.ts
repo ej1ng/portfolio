@@ -12,6 +12,12 @@ export type Change = {
 };
 
 const same = (a: string, b: string) => a.trim() === b.trim();
+const slug = (text: string) =>
+    text
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
 
 export const bookName = (book: Book) => book.title.trim() || "untitled book";
 
@@ -73,18 +79,18 @@ export function commitMessage(changes: Change[]): string {
     return `Update site: ${labels.join(", ")}`;
 }
 
+// The branch a commit goes on, named after what changed: "Rate Norwegian Wood 4/5"
+// -> admin/rate-norwegian-wood-4-5. Kept short; a long list of changes is cut off.
+export function branchName(changes: Change[]): string {
+    const name = slug(commitMessage(changes)).slice(0, 50).replace(/-+$/, "");
+    return `admin/${name || "update"}`;
+}
+
 // A book added on the admin page starts with a throwaway id (it has no title
 // yet). When it is committed the id becomes the title's slug, like the books
 // that were added by hand ("norwegian-wood"), so the file reads well.
 const NEW_ID = "new-";
 export const newBookId = () => `${NEW_ID}${Date.now().toString(36)}`;
-
-const slug = (text: string) =>
-    text
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
 
 export function finalizeBooks(site: Site): Site {
     const taken = new Set(site.books.list.filter((b) => !b.id.startsWith(NEW_ID)).map((b) => b.id));
