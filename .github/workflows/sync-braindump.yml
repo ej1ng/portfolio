@@ -1,0 +1,54 @@
+# Copies the Braindump/ notes from the Obsidian vault into this repository and
+# commits them to master, which Vercel then rebuilds. It never runs on its own: the "update" button in the braindump section of the admin page
+# (components/admin/BraindumpSync.tsx) starts it, or the "Run workflow" button
+# on GitHub does.
+#
+# One-time setup: a fine-grained token with "Contents: read" on the vault
+# repository, saved in this repository's secrets as VAULT_TOKEN
+# (Settings > Secrets and variables > Actions).
+name: Sync braindump from the vault
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # to push the synced notes
+
+concurrency:
+  group: sync-braindump
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/checkout@v4
+        with:
+          repository: ej1ng/obsidian-vault
+          token: ${{ secrets.VAULT_TOKEN }}
+          path: vault
+          fetch-depth: 0 # the whole history, so a note's date is the day it was first committed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: VAULT="$GITHUB_WORKSPACE/vault" npm run sync-journal
+      - name: Commit what changed
+        run: |
+          # Either folder may not exist yet (no images until a note has one), and
+          # git refuses a path that matches nothing, so each is staged on its own.
+          for folder in content/braindump public/braindump; do
+            git add -A -- "$folder" 2>/dev/null || true
+          done
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          git commit -m "Sync braindump from the vault"
+          git push origin HEAD:master

@@ -7,6 +7,7 @@ import Wordmark from "@/components/Wordmark";
 import { GitHubError, REPO, branchTip, createBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
 import { branchName, commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
+import BraindumpSync from "./BraindumpSync";
 import EditableText from "./EditableText";
 import Preview from "./Preview";
 import shelf from "@/components/books/Books.module.css";
@@ -266,7 +267,8 @@ export default function SiteAdmin() {
                 </p>
                 <p className={styles.text}>
                     Make one <a href={TOKEN_URL} target="_blank" rel="noreferrer">here</a>: fine-grained, repository access
-                    only {REPO.owner}/{REPO.name}, permissions Contents: read and write, and Pull requests: read and write.
+                    only {REPO.owner}/{REPO.name}, permissions Contents: read and write (to commit), Pull requests: read
+                    and write (to open the pull request) and Actions: read and write (for the braindump update button).
                 </p>
                 <form className={styles.form} onSubmit={submitToken}>
                     <label className={styles.label} htmlFor="github-token">token</label>
@@ -402,6 +404,7 @@ export default function SiteAdmin() {
                                 className={styles.pageNote}
                                 pending={pending(`${page}.note`)}
                             />
+                            {page === "braindump" && <BraindumpSync token={token} />}
                         </section>
                     ))}
 
@@ -475,7 +478,7 @@ function StatusLine({ status, count, stale, pr }: { status: Status; count: numbe
 function describe(e: unknown) {
     if (e instanceof GitHubError) {
         if (e.status === 401) return "GitHub did not accept the token. Forget it and paste a new one.";
-        if (e.status === 403) return "The token is not allowed to do that here (it needs Contents and Pull requests, both read and write).";
+        if (e.status === 403) return "The token is not allowed to do that here (it needs Contents, Pull requests and Actions, all read and write).";
         if (e.status === 409) return "The file changed in the meantime; it has been reloaded. Try again.";
         return `GitHub said: ${e.message} (${e.status})`;
     }

@@ -1,14 +1,16 @@
-// Reading and writing one file of the repository through the GitHub REST API,
-// from the browser, and opening a pull request for the change. The admin page
-// (components/admin/SiteAdmin.tsx) uses it to commit content/site.json.
+// The GitHub REST API from the browser: reading and writing one file of the
+// repository and opening a pull request for the change (the admin page,
+// components/admin/SiteAdmin.tsx, commits content/site.json with it), and
+// running a workflow (the braindump "update" button, components/admin/BraindumpSync.tsx).
 
-// Where the site lives on GitHub. `branch` is the live branch: the admin reads
-// from it, and every push to it rebuilds the site (.github/workflows/deploy.yml).
-// Commits from the admin go on a branch of their own, with a pull request into
-// this one, so a change goes live when the pull request is merged.
+// Where the site lives on GitHub. `branch` is the live branch: Vercel rebuilds
+// the site on every push to it. Commits from the admin go on a branch of their
+// own, with a pull request into this one, so a change goes live when the pull
+// request is merged. The braindump sync commits straight to it.
 export const REPO = { owner: "ej1ng", name: "portfolio", branch: "master" } as const;
 
 const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}/`;
+const CONTENTS = `${API}contents/`;
 
 export class GitHubError extends Error {
     constructor(
@@ -20,8 +22,9 @@ export class GitHubError extends Error {
 }
 
 // Minimal headers for the GitHub REST API. The token is a fine-grained personal
-// access token with "Contents: read and write" and "Pull requests: read and
-// write" on this one repository.
+// access token on this one repository with "Contents: read and write" (to
+// commit), "Pull requests: read and write" (to open the pull request) and
+// "Actions: read and write" (to run the braindump sync).
 function headers(token: string) {
     return {
         Authorization: `Bearer ${token}`,
@@ -64,7 +67,7 @@ export type GitHubFile = { text: string; sha: string };
 // the save is refused if the file changed in between. A missing file (not
 // committed yet) comes back as null.
 export async function fetchFile(token: string, path: string, branch: string = REPO.branch): Promise<GitHubFile | null> {
-    const response = await fetch(`${API}contents/${path}?ref=${encodeURIComponent(branch)}`, { headers: headers(token), cache: "no-store" });
+    const response = await fetch(`${CONTENTS}${path}?ref=${encodeURIComponent(branch)}`, { headers: headers(token), cache: "no-store" });
     if (response.status === 404) return null;
     if (!response.ok) return fail(response);
     const file = await response.json();
@@ -117,4 +120,74 @@ export async function pullRequestOpen(token: string, number: number): Promise<bo
         if (e instanceof GitHubError && e.status === 404) return false;
         throw e;
     }
+}
+
+// ---- Workflows (GitHub Actions) ----
+
+/** One run of a workflow, as the admin page follows it. */
+export type WorkflowRun = {
+    id: number;
+    /** "queued" or "in_progress" while it runs, then "completed". */
+    status: string;
+    /** Once completed: "success", "failure", "cancelled"... */
+    conclusion: string | null;
+    /** The run's page on GitHub, with its log. */
+    url: string;
+    startedAt: Date;
+};
+
+const toRun = (run: { id: number; status: string; conclusion: string | null; html_url: string; created_at: string }): WorkflowRun => ({
+    id: run.id,
+    status: run.status,
+    conclusion: run.conclusion,
+    url: run.html_url,
+    startedAt: new Date(run.created_at),
+});
+
+// Starts a workflow (its file name under .github/workflows) on the branch.
+// GitHub only acknowledges; the run itself shows up in latestRun a moment later.
+export async function runWorkflow(token: string, file: string): Promise<void> {
+    const response = await fetch(`${API}actions/workflows/${file}/dispatches`, {
+        method: "POST",
+        headers: headers(token),
+        body: JSON.stringify({ ref: REPO.branch }),
+    });
+    if (!response.ok) return fail(response);
+}
+
+// The most recent run of a workflow, or null if it has never run.
+export async function latestRun(token: string, file: string): Promise<WorkflowRun | null> {
+    const response = await fetch(`${API}actions/workflows/${file}/runs?per_page=1`, { headers: headers(token), cache: "no-store" });
+    if (!response.ok) return fail(response);
+    const run = (await response.json()).workflow_runs?.[0];
+    return run ? toRun(run) : null;
+}
+
+// One run, by id, to see how far it has got.
+export async function fetchRun(token: string, id: number): Promise<WorkflowRun> {
+    const response = await fetch(`${API}actions/runs/${id}`, { headers: headers(token), cache: "no-store" });
+    if (!response.ok) return fail(response);
+    return toRun(await response.json());
+}
+
+// ---- Looking around the repository ----
+
+// The names of the files in a folder of the repository; an empty list if the
+// folder does not exist (yet).
+export async function listFolder(token: string, path: string): Promise<string[]> {
+    const response = await fetch(`${CONTENTS}${path}?ref=${REPO.branch}`, { headers: headers(token), cache: "no-store" });
+    if (response.status === 404) return [];
+    if (!response.ok) return fail(response);
+    const items: { name: string; type: string }[] = await response.json();
+    return items.filter((item) => item.type === "file").map((item) => item.name);
+}
+
+// When something under a path was last committed on the branch; null if never.
+export async function lastCommitDate(token: string, path: string): Promise<Date | null> {
+    const query = new URLSearchParams({ path, sha: REPO.branch, per_page: "1" });
+    const response = await fetch(`${API}commits?${query}`, { headers: headers(token), cache: "no-store" });
+    if (!response.ok) return fail(response);
+    const commit = (await response.json())[0];
+    const date = commit?.commit?.committer?.date ?? commit?.commit?.author?.date;
+    return date ? new Date(date) : null;
 }
