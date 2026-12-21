@@ -1,14 +1,14 @@
-// Copies notes from the Obsidian vault into this site.
+// Copies the Braindump/ notes from the Obsidian vault into this site.
 //
-//   npm run sync-journal                     (vault at ~/obsidian-vault)
-//   VAULT=/path/to/vault npm run sync-journal
+//   npm run sync-braindump                   (vault at ~/obsidian-vault)
+//   VAULT=/path/to/vault npm run sync-braindump
 //
 // The "update" button in the braindump section of the admin page runs this on
 // GitHub and commits the result (.github/workflows/sync-braindump.yml).
 //
-// Only the vault folders listed in KINDS are ever read. For each one that
-// exists, content/<kind> and public/<kind>/images are wiped and rebuilt from
-// its .md files (a folder missing from the vault leaves the site's copy alone).
+// Only the vault's Braindump/ folder is ever read. content/braindump and
+// public/braindump/images are wiped and rebuilt from its .md files (if the
+// folder is missing from the vault, the site's copy is left alone).
 // Obsidian's own syntax is turned into plain Markdown on the way: ![[photo.png]]
 // embeds become image links (and the image is copied), and [[Note]] links
 // become plain text. File names are made URL-safe ("testing 1.md" -> testing-1).
@@ -22,17 +22,11 @@ import matter from "gray-matter";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VAULT = path.resolve(process.env.VAULT ?? path.join(os.homedir(), "obsidian-vault"));
 
-// vault folder -> site "kind"
-//  - Journal/ and Log/: a note is published only if its frontmatter says `status: public`.
-//  - Braindump/: every note is published unless its frontmatter says `status: draft`.
-//    Frontmatter is optional there: a missing title is taken from the note's first
-//    "# heading" or its file name, and a missing date is the one the note already
-//    has on the site, or else the day the file was created (see createdOn).
-const KINDS = [
-    { vaultFolder: "Journal", kind: "journal", publishByDefault: false },
-    { vaultFolder: "Log", kind: "log", publishByDefault: false },
-    { vaultFolder: "Braindump", kind: "braindump", publishByDefault: true },
-];
+// Every note in Braindump/ is published unless its frontmatter says `status: draft`.
+// Frontmatter is optional: a missing title is taken from the note's first
+// "# heading" or its file name, and a missing date is the one the note already
+// has on the site, or else the day the file was created (see createdOn).
+const BRAINDUMP = { vaultFolder: "Braindump", kind: "braindump" };
 
 const IMAGE_TYPES = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif"]);
 
@@ -128,7 +122,7 @@ function takeHeading(content) {
     return { heading: match[1], rest: content.replace(match[0], "").replace(/^\s+/, "") };
 }
 
-function syncKind({ vaultFolder, kind, publishByDefault }) {
+function syncKind({ vaultFolder, kind }) {
     const sourceDir = path.join(VAULT, vaultFolder);
     const contentDir = path.join(ROOT, "content", kind);
     const imagesDir = path.join(ROOT, "public", kind, "images");
@@ -145,7 +139,7 @@ function syncKind({ vaultFolder, kind, publishByDefault }) {
     // (see createdOn), and a date that moves around is worse than one that is a
     // day off. A date written in the note's own frontmatter still wins.
     const knownDates = new Map();
-    if (publishByDefault && fs.existsSync(contentDir)) {
+    if (fs.existsSync(contentDir)) {
         for (const name of fs.readdirSync(contentDir)) {
             if (!name.endsWith(".md")) continue;
             try {
@@ -178,7 +172,7 @@ function syncKind({ vaultFolder, kind, publishByDefault }) {
             warn(`${shownPath}: could not read frontmatter (${error.message}), skipped`);
             continue;
         }
-        const status = parsed.data.status ?? (publishByDefault ? "public" : undefined);
+        const status = parsed.data.status ?? "public";
         if (status !== "public") {
             skipped += 1;
             continue;
@@ -234,22 +228,19 @@ function syncKind({ vaultFolder, kind, publishByDefault }) {
             return `![${alt}](${publishImage(sourceImage, decoded)}${title})`;
         });
 
-        let output = text;
-        if (publishByDefault) {
-            // Fill in whatever frontmatter the note did not have, and write it all out.
-            const { data, content } = matter(text);
-            const { heading, rest } = takeHeading(content);
-            const frontmatter = {
-                ...data,
-                title: data.title ?? heading ?? path.basename(file, ".md"),
-                date:
-                    data.date instanceof Date
-                        ? dateString(data.date)
-                        : (data.date ?? knownDates.get(name) ?? localDateString(createdOn(file))),
-                status: "public",
-            };
-            output = matter.stringify(heading && !data.title ? rest : content, frontmatter);
-        }
+        // Fill in whatever frontmatter the note did not have, and write it all out.
+        const { data, content } = matter(text);
+        const { heading, rest } = takeHeading(content);
+        const frontmatter = {
+            ...data,
+            title: data.title ?? heading ?? path.basename(file, ".md"),
+            date:
+                data.date instanceof Date
+                    ? dateString(data.date)
+                    : (data.date ?? knownDates.get(name) ?? localDateString(createdOn(file))),
+            status: "public",
+        };
+        const output = matter.stringify(heading && !data.title ? rest : content, frontmatter);
 
         fs.writeFileSync(path.join(contentDir, name), output);
         copied += 1;
@@ -265,5 +256,5 @@ if (!fs.existsSync(VAULT)) {
 }
 
 console.log(`Vault: ${VAULT}`);
-KINDS.forEach(syncKind);
+syncKind(BRAINDUMP);
 console.log(warnings ? `Done with ${warnings} warning(s).` : "Done.");

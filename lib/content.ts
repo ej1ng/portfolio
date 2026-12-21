@@ -3,28 +3,19 @@ import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
 
-// Posts live in Markdown files under content/. content/journal, content/log
-// and content/braindump are filled from the Obsidian vault by `npm run
-// sync-journal`; content/projects is edited by hand.
+// Posts live in Markdown files under content/. content/braindump is filled
+// from the Obsidian vault by `npm run sync-braindump`; content/projects is
+// edited by hand.
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
-const postFields = {
+// Braindump notes are public unless they say otherwise (the sync fills this in).
+const braindumpSchema = z.object({
     title: z.string(),
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     summary: z.string().optional(),
-    status: z.enum(["draft", "public"]),
-};
-
-const journalSchema = z.object({
-    ...postFields,
-    project: z.string().optional(),
+    status: z.enum(["draft", "public"]).default("public"),
 });
-
-const logSchema = z.object(postFields);
-
-// Braindump notes are public unless they say otherwise (the sync fills this in).
-const braindumpSchema = z.object({ ...postFields, status: postFields.status.default("public") });
 
 const projectSchema = z.object({
     title: z.string(),
@@ -41,8 +32,6 @@ const projectSchema = z.object({
 
 type Entry<T> = T & { id: string; content: string };
 
-export type JournalEntry = Entry<z.infer<typeof journalSchema>>;
-export type LogEntry = Entry<z.infer<typeof logSchema>>;
 export type BraindumpEntry = Entry<z.infer<typeof braindumpSchema>>;
 export type Project = Entry<z.infer<typeof projectSchema>>;
 
@@ -83,16 +72,6 @@ function publicNewestFirst<T extends { status: string; date: Date; id: string }>
         .sort((a, b) => b.date.getTime() - a.date.getTime() || b.id.localeCompare(a.id));
 }
 
-/** Public journal entries, newest first. */
-export function getJournal(): JournalEntry[] {
-    return publicNewestFirst(readCollection("journal", journalSchema));
-}
-
-/** Public log posts, newest first. */
-export function getLog(): LogEntry[] {
-    return publicNewestFirst(readCollection("log", logSchema));
-}
-
 /** Public braindump notes, newest first. */
 export function getBraindump(): BraindumpEntry[] {
     return publicNewestFirst(readCollection("braindump", braindumpSchema));
@@ -101,15 +80,6 @@ export function getBraindump(): BraindumpEntry[] {
 /** All projects, sorted by their `order` field. */
 export function getProjects(): Project[] {
     return readCollection("projects", projectSchema).sort((a, b) => a.order - b.order);
-}
-
-/** Turn a tag into the form used in /journal/tags/<slug> URLs. */
-export function tagSlug(tag: string): string {
-    return tag
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
 }
 
 /** e.g. "Nov 10, 2026". Dates are treated as UTC so they never shift by a day. */
@@ -124,7 +94,7 @@ export function formatDate(date: Date): string {
 
 /**
  * Static export refuses to build a dynamic route that has zero pages (for example
- * /journal/[id] before any entry is public). When the list is empty this returns one
+ * /braindump/[id] before any note is public). When the list is empty this returns one
  * placeholder, which the page turns into a 404.
  */
 export const EMPTY_PLACEHOLDER = "_empty";

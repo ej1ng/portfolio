@@ -36,7 +36,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: VAULT="$GITHUB_WORKSPACE/vault" npm run sync-journal
+      - run: VAULT="$GITHUB_WORKSPACE/vault" npm run sync-braindump
       - name: Commit what changed
         run: |
           # Either folder may not exist yet (no images until a note has one), and
