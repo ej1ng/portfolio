@@ -176,13 +176,18 @@ const toRun = (run: { id: number; status: string; conclusion: string | null; htm
     startedAt: new Date(run.created_at),
 });
 
-// Starts a workflow (its file name under .github/workflows) on the branch.
-// GitHub only acknowledges; the run itself shows up in latestRun a moment later.
+// The branch whose copy of a workflow is run: the one this build of the site
+// came from (see next.config.ts), so a pull request's preview runs the pull
+// request's version; the live site runs master's.
+const WORKFLOW_BRANCH = process.env.BUILT_FROM_BRANCH || REPO.branch;
+
+// Starts a workflow (its file name under .github/workflows). GitHub only
+// acknowledges; the run itself shows up in latestRun a moment later.
 export async function runWorkflow(token: string, file: string): Promise<void> {
     const response = await fetch(`${API}actions/workflows/${file}/dispatches`, {
         method: "POST",
         headers: headers(token),
-        body: JSON.stringify({ ref: REPO.branch }),
+        body: JSON.stringify({ ref: WORKFLOW_BRANCH }),
     });
     if (!response.ok) return fail(response);
 }
