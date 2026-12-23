@@ -230,6 +230,7 @@ export default function SiteAdmin() {
                 // taken (the same change made before, its pull request closed without
                 // merging), number it.
                 const tip = await branchTip(token, REPO.branch);
+                if (!tip) throw new GitHubError(404, `There is no ${REPO.branch} branch.`);
                 const base = branchName(changes);
                 let branch = base;
                 for (let n = 2; !(await createBranch(token, branch, tip)); n++) branch = `${base}-${n}`;

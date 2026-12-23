@@ -1,7 +1,10 @@
-# Copies the Braindump/ notes from the Obsidian vault into this repository and
-# commits them to master, which Vercel then rebuilds. It never runs on its own: the "update" button in the braindump section of the admin page
-# (components/admin/BraindumpSync.tsx) starts it, or the "Run workflow" button
-# on GitHub does.
+# Copies the Braindump/ notes from the Obsidian vault into this repository, as
+# a preview: the notes are committed to the braindump/preview branch (replacing
+# whatever was on it), Vercel builds that branch into a preview site, and the
+# site itself does not change. The admin page's braindump section runs this
+# with its "update" button and moves the branch onto master with its "commit"
+# button (components/admin/BraindumpSync.tsx). The "Run workflow" button on
+# GitHub starts it too. It never runs on its own.
 #
 # One-time setup: a fine-grained token with "Contents: read" on the vault
 # repository, saved in this repository's secrets as VAULT_TOKEN
@@ -12,11 +15,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # to push the synced notes
+  contents: write # to push the preview branch
+  statuses: read # to wait for Vercel's preview build
 
 concurrency:
   group: sync-braindump
   cancel-in-progress: false
+
+env:
+  PREVIEW_BRANCH: braindump/preview
 
 jobs:
   sync:
@@ -37,7 +44,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: VAULT="$GITHUB_WORKSPACE/vault" npm run sync-braindump
-      - name: Commit what changed
+      - name: Put what changed on the preview branch
+        id: stage
         run: |
           # Either folder may not exist yet (no images until a note has one), and
           # git refuses a path that matches nothing, so each is staged on its own.
@@ -45,10 +53,34 @@ jobs:
             git add -A -- "$folder" 2>/dev/null || true
           done
           if git diff --cached --quiet; then
-            echo "Nothing changed."
+            echo "The site already has the vault's notes; nothing to preview."
+            # A preview left over from before would be stale now.
+            git push origin --delete "$PREVIEW_BRANCH" 2>/dev/null || true
+            echo "staged=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "${{ github.actor }}"
           git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
           git commit -m "Sync braindump from the vault"
-          git push origin HEAD:master
+          # One commit on top of master, replacing any earlier preview.
+          git push --force origin "HEAD:refs/heads/$PREVIEW_BRANCH"
+          echo "staged=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Wait for Vercel to build the preview
+        if: steps.stage.outputs.staged == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.stage.outputs.sha }}
+        run: |
+          # Vercel reports its build as a commit status named "Vercel". The run
+          # ends when the preview is ready, so the admin page can say so.
+          for _ in $(seq 1 60); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/status" \
+              --jq '[.statuses[] | select(.context == "Vercel") | .state][0] // "none"')
+            case "$state" in
+              success) echo "Preview ready."; exit 0 ;;
+              failure | error) echo "::error::Vercel could not build the preview; see the deployment on vercel.com."; exit 1 ;;
+            esac
+            sleep 5
+          done
+          echo "::warning::Vercel had not finished the preview after 5 minutes; it may still be building."
