@@ -1,12 +1,13 @@
 // The GitHub REST API from the browser: reading and writing one file of the
 // repository and opening a pull request for the change (the admin page,
 // components/admin/SiteAdmin.tsx, commits content/site.json with it), and
-// running a workflow (the braindump "update" button, components/admin/BraindumpSync.tsx).
+// running a workflow and moving its branch onto the live one (the braindump
+// "update" and "commit" buttons, components/admin/BraindumpSync.tsx).
 
 // Where the site lives on GitHub. `branch` is the live branch: Vercel rebuilds
-// the site on every push to it. Commits from the admin go on a branch of their
-// own, with a pull request into this one, so a change goes live when the pull
-// request is merged. The braindump sync commits straight to it.
+// the site on every push to it. Nothing commits to it directly from here:
+// text edits go on a branch of their own with a pull request, and the
+// braindump sync goes on a preview branch; each goes live when it is merged.
 export const REPO = { owner: "ej1ng", name: "portfolio", branch: "master" } as const;
 
 const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}/`;
@@ -82,10 +83,15 @@ export async function saveFile(token: string, path: string, text: string, sha: s
     return result.content.sha;
 }
 
-// The commit a branch is at right now.
-export async function branchTip(token: string, branch: string): Promise<string> {
-    const ref = await call(token, `git/ref/heads/${encodeURIComponent(branch)}`);
-    return ref.object.sha;
+// The commit a branch is at right now, or null if there is no such branch.
+export async function branchTip(token: string, branch: string): Promise<string | null> {
+    try {
+        const ref = await call(token, `git/ref/heads/${branch}`);
+        return ref.object.sha;
+    } catch (e) {
+        if (e instanceof GitHubError && e.status === 404) return null;
+        throw e;
+    }
 }
 
 // Makes a new branch starting at a commit. Returns false if a branch with
@@ -98,6 +104,32 @@ export async function createBranch(token: string, name: string, sha: string): Pr
         if (e instanceof GitHubError && e.status === 422 && /already exists/i.test(e.message)) return false;
         throw e;
     }
+}
+
+// Deletes a branch. Fine if it is already gone.
+export async function deleteBranch(token: string, name: string): Promise<void> {
+    try {
+        await call(token, `git/refs/heads/${name}`, { method: "DELETE" });
+    } catch (e) {
+        if (e instanceof GitHubError && (e.status === 404 || e.status === 422)) return;
+        throw e;
+    }
+}
+
+// Puts everything committed on `head` onto the live branch. When the live
+// branch has not moved since `head` was made this just moves it forward, so
+// master gets exactly the commits on `head`; otherwise GitHub makes a merge
+// commit. Throws a 409 GitHubError if the two changed the same lines.
+export async function publishBranch(token: string, head: string, message: string): Promise<void> {
+    const sha = await branchTip(token, head);
+    if (!sha) throw new GitHubError(404, `There is no ${head} branch.`);
+    try {
+        await call(token, `git/refs/heads/${REPO.branch}`, { method: "PATCH", body: JSON.stringify({ sha }) });
+        return;
+    } catch (e) {
+        if (!(e instanceof GitHubError && e.status === 422)) throw e; // not a fast-forward
+    }
+    await call(token, "merges", { method: "POST", body: JSON.stringify({ base: REPO.branch, head, commit_message: message }) });
 }
 
 export type PullRequest = { number: number; branch: string; url: string };
@@ -144,13 +176,18 @@ const toRun = (run: { id: number; status: string; conclusion: string | null; htm
     startedAt: new Date(run.created_at),
 });
 
-// Starts a workflow (its file name under .github/workflows) on the branch.
-// GitHub only acknowledges; the run itself shows up in latestRun a moment later.
+// The branch whose copy of a workflow is run: the one this build of the site
+// came from (see next.config.ts), so a pull request's preview runs the pull
+// request's version; the live site runs master's.
+const WORKFLOW_BRANCH = process.env.BUILT_FROM_BRANCH || REPO.branch;
+
+// Starts a workflow (its file name under .github/workflows). GitHub only
+// acknowledges; the run itself shows up in latestRun a moment later.
 export async function runWorkflow(token: string, file: string): Promise<void> {
     const response = await fetch(`${API}actions/workflows/${file}/dispatches`, {
         method: "POST",
         headers: headers(token),
-        body: JSON.stringify({ ref: REPO.branch }),
+        body: JSON.stringify({ ref: WORKFLOW_BRANCH }),
     });
     if (!response.ok) return fail(response);
 }
@@ -172,19 +209,19 @@ export async function fetchRun(token: string, id: number): Promise<WorkflowRun> 
 
 // ---- Looking around the repository ----
 
-// The names of the files in a folder of the repository; an empty list if the
-// folder does not exist (yet).
-export async function listFolder(token: string, path: string): Promise<string[]> {
-    const response = await fetch(`${CONTENTS}${path}?ref=${REPO.branch}`, { headers: headers(token), cache: "no-store" });
+// The names of the files in a folder of the repository, on a branch (the live
+// one unless told otherwise); an empty list if the folder does not exist (yet).
+export async function listFolder(token: string, path: string, branch: string = REPO.branch): Promise<string[]> {
+    const response = await fetch(`${CONTENTS}${path}?ref=${encodeURIComponent(branch)}`, { headers: headers(token), cache: "no-store" });
     if (response.status === 404) return [];
     if (!response.ok) return fail(response);
     const items: { name: string; type: string }[] = await response.json();
     return items.filter((item) => item.type === "file").map((item) => item.name);
 }
 
-// When something under a path was last committed on the branch; null if never.
-export async function lastCommitDate(token: string, path: string): Promise<Date | null> {
-    const query = new URLSearchParams({ path, sha: REPO.branch, per_page: "1" });
+// When something under a path was last committed on a branch; null if never.
+export async function lastCommitDate(token: string, path: string, branch: string = REPO.branch): Promise<Date | null> {
+    const query = new URLSearchParams({ path, sha: branch, per_page: "1" });
     const response = await fetch(`${API}commits?${query}`, { headers: headers(token), cache: "no-store" });
     if (!response.ok) return fail(response);
     const commit = (await response.json())[0];

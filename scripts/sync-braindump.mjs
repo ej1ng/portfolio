@@ -4,7 +4,8 @@
 //   VAULT=/path/to/vault npm run sync-braindump
 //
 // The "update" button in the braindump section of the admin page runs this on
-// GitHub and commits the result (.github/workflows/sync-braindump.yml).
+// GitHub and commits the result to a preview branch; its "commit" button then
+// puts that on master (.github/workflows/sync-braindump.yml).
 //
 // Only the vault's Braindump/ folder is ever read. content/braindump and
 // public/braindump/images are wiped and rebuilt from its .md files (if the
