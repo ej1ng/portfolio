@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import BookShelf from "@/components/books/BookShelf";
+import BraindumpList, { type NoteSummary } from "@/components/braindump/BraindumpList";
 import ComingSoon from "@/components/ComingSoon";
 import Landing from "@/components/landing/Landing";
 import Shell from "@/components/Shell";
@@ -17,16 +18,21 @@ const isPage = (href: string): href is Page => (PAGES as readonly string[]).incl
 type Props = {
     /** The draft to show. */
     site: Site;
+    /** The notes on the site, as built; the braindump page shows them as the real one does. */
+    notes: NoteSummary[];
     open: boolean;
     onClose: () => void;
 };
 
 // A popup showing the site as it will look once the draft is committed. Inside
 // is the real thing: the same nav, grey boxes and pages the site is built from,
-// given the draft's text, drawn at the size of this window and shrunk to fit
-// (CSS zoom in Preview.module.css). The nav links and the tabs along the top
-// switch pages; the book covers open their popups as on the site.
-export default function Preview({ site, open, onClose }: Props) {
+// given the draft's text and the notes the site was built with, drawn at the
+// size of this window and shrunk to fit (CSS zoom in Preview.module.css). The
+// nav links and the tabs along the top switch pages; the book covers open
+// their popups as on the site. Notes staged by the braindump "update" button
+// are not in here (the site has not been built with them): their preview is
+// the link next to that button.
+export default function Preview({ site, notes, open, onClose }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [page, setPage] = useState<Page>("/");
 
@@ -86,7 +92,7 @@ export default function Preview({ site, open, onClose }: Props) {
                 <Shell links={site.nav} onNavigate={navigate}>
                     {page === "/" && <Landing intro={site.home.intro} />}
                     {page === "/work" && <ComingSoon title={site.work.title} note={site.work.note} />}
-                    {page === "/braindump" && <ComingSoon title={site.braindump.title} note={site.braindump.note} />}
+                    {page === "/braindump" && <BraindumpList title={site.braindump.title} note={site.braindump.note} notes={notes} linkNotes={false} />}
                     {page === "/books" && <BookShelf title={site.books.title} books={site.books.list} />}
                 </Shell>
             </div>

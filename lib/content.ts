@@ -1,3 +1,4 @@
+import type { NoteSummary } from "@/components/braindump/BraindumpList";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
@@ -82,15 +83,12 @@ export function getProjects(): Project[] {
     return readCollection("projects", projectSchema).sort((a, b) => a.order - b.order);
 }
 
-/** e.g. "Nov 10, 2026". Dates are treated as UTC so they never shift by a day. */
-export function formatDate(date: Date): string {
-    return date.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        timeZone: "UTC",
-    });
+/** The public notes as the braindump list and the admin page show them, newest first. */
+export function getBraindumpNotes(): NoteSummary[] {
+    return getBraindump().map(({ id, title, date, summary }) => ({ id, title, date: date.toISOString(), ...(summary ? { summary } : {}) }));
 }
+
+export { formatDate } from "./format";
 
 /**
  * Static export refuses to build a dynamic route that has zero pages (for example

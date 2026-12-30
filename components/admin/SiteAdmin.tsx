@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import BookCard from "@/components/books/BookCard";
+import { NoteList, type NoteSummary } from "@/components/braindump/BraindumpList";
 import Wordmark from "@/components/Wordmark";
 import { GitHubError, REPO, branchTip, createBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
@@ -100,7 +101,12 @@ function writePullRequest(pr: PullRequest | null) {
 // Only someone holding a GitHub token for the repository can commit, so the
 // page can be public: without a token it does nothing. The token stays in this
 // browser (localStorage) and is only ever sent to api.github.com.
-export default function SiteAdmin() {
+//
+// `notes` are the braindump notes the site was built with (app/(admin)/admin/page.tsx
+// reads them at build time): the braindump section and the preview show them
+// as the site does. The notes themselves are not edited here; they come from
+// the vault through the section's update and commit buttons.
+export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
     // null until the saved token has been read, so the first paint matches the server's.
     const [token, setToken] = useState<string | null>(null);
     const [tokenDraft, setTokenDraft] = useState("");
@@ -326,7 +332,7 @@ export default function SiteAdmin() {
 
             {loaded && (
                 <>
-                    <Preview site={draft} open={previewOpen} onClose={() => setPreviewOpen(false)} />
+                    <Preview site={draft} notes={notes} open={previewOpen} onClose={() => setPreviewOpen(false)} />
                     <section className={styles.section}>
                         <h2 className={styles.heading}>
                             site <span className={styles.hint}>the browser tab, search engines and the rss feed</span>
@@ -396,15 +402,21 @@ export default function SiteAdmin() {
                                 className={styles.pageTitle}
                                 pending={pending(`${page}.title`)}
                             />
-                            <EditableText
-                                value={draft[page].note}
-                                onChange={(note) => editPage(page, { note })}
-                                label={`${page} page note`}
-                                multiline
-                                placeholder="(no note)"
-                                className={styles.pageNote}
-                                pending={pending(`${page}.note`)}
-                            />
+                            {page === "braindump" && notes.length > 0 ? (
+                                // As on the site: the notes take the place of the page's note
+                                // while there are any. They come from the vault, not from here.
+                                <NoteList notes={notes} />
+                            ) : (
+                                <EditableText
+                                    value={draft[page].note}
+                                    onChange={(note) => editPage(page, { note })}
+                                    label={`${page} page note`}
+                                    multiline
+                                    placeholder="(no note)"
+                                    className={styles.pageNote}
+                                    pending={pending(`${page}.note`)}
+                                />
+                            )}
                             {page === "braindump" && <BraindumpSync token={token} />}
                         </section>
                     ))}
