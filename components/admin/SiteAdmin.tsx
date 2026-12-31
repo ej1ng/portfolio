@@ -5,7 +5,7 @@ import type { CSSProperties, FormEvent } from "react";
 import BookCard from "@/components/books/BookCard";
 import { NoteList, type NoteSummary } from "@/components/braindump/BraindumpList";
 import Wordmark from "@/components/Wordmark";
-import { GitHubError, REPO, branchTip, createBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
+import { GitHubError, REPO, branchTip, createBranch, deleteBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
 import { branchName, commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
 import BraindumpSync from "./BraindumpSync";
@@ -96,8 +96,9 @@ function writePullRequest(pr: PullRequest | null) {
 // as one commit of content/site.json on a branch named after the change
 // (admin/rate-norwegian-wood-4-5) and opens a pull request for it. Merging the
 // pull request rebuilds the site. While it is open, the admin reads from and
-// commits to its branch, so further edits join the same pull request. The
-// draft is kept in this browser, so it is still there after closing the page.
+// commits to its branch, so further edits join the same pull request; once it
+// is merged or closed the branch is deleted. The draft is kept in this browser,
+// so it is still there after closing the page.
 //
 // Only someone holding a GitHub token for the repository can commit, so the
 // page can be public: without a token it does nothing. The token stays in this
@@ -131,7 +132,12 @@ export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
             // A pull request left open by an earlier commit: keep working on its branch.
             // Once it has been merged (or closed) the live branch is read instead.
             let open = readPullRequest();
-            if (open && !(await pullRequestOpen(t, open.number))) open = null;
+            if (open && !(await pullRequestOpen(t, open.number))) {
+                // Merged or closed on GitHub, so its branch has done its job; it
+                // may already be gone. Failing to delete it is no reason to stop.
+                await deleteBranch(t, open.branch).catch(() => undefined);
+                open = null;
+            }
             writePullRequest(open);
             setPr(open);
             const file = await fetchFile(t, SITE_PATH, open?.branch);
