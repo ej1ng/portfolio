@@ -3,15 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GitHubError, REPO, branchTip, deleteBranch, fetchRun, lastCommitDate, latestRun, listFolder, publishBranch, runWorkflow } from "@/lib/github";
 import styles from "./SiteAdmin.module.css";
+import { NOTES_PATH, PREVIEW_BRANCH } from "./stagedNotes";
 
-// The workflow that copies the vault's Braindump/ notes into the repository...
+// The workflow that copies the vault's Braindump/ notes onto the preview branch.
 const WORKFLOW = "sync-braindump.yml";
-// ...onto this branch, one commit on top of master, where they wait as a preview.
-const PREVIEW_BRANCH = "braindump/preview";
-const NOTES_PATH = "content/braindump";
-// Vercel builds every branch it is pushed, at an address made from the
-// project, the branch (with / as -) and the team. Opening it asks for a Vercel
-// login the first time, since previews are not public.
+// Vercel builds that branch too, at an address made from the project, the
+// branch (with / as -) and the team: the full build of the staged notes, text
+// and images and all. Opening it asks for a Vercel login the first time, since
+// previews are not public. The quick look is the admin's own preview button.
 const PREVIEW_URL = "https://portfolio-git-braindump-preview-ej1ngs-projects.vercel.app";
 // How often GitHub is asked how the run is going, and when to stop asking.
 const POLL_MS = 4000;
@@ -39,8 +38,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 //
 //   update  runs the sync-braindump workflow on GitHub
 //           (.github/workflows/sync-braindump.yml), which copies the vault's
-//           Braindump/ notes onto the preview branch; Vercel builds that into
-//           a preview site. The site itself does not change.
+//           Braindump/ notes onto the preview branch (or stops at once if the
+//           site or the preview already has them); Vercel builds that branch
+//           too. The site itself does not change. The admin's preview button
+//           then lists the staged notes (stagedNotes.ts).
 //   commit  moves the preview branch onto master; Vercel rebuilds the site
 //           and the notes are live.
 //
@@ -160,13 +161,13 @@ function Line({ state, notes, busy, onDiscard }: { state: State; notes: Notes | 
         <>
             {count(notes.staged.count)} staged from the vault{notes.staged.date && <> on {day(notes.staged.date)}</>} (
             <a href={PREVIEW_URL} target="_blank" rel="noreferrer">
-                preview
+                full build
             </a>
             {" · "}
             <button type="button" className={styles.link} disabled={busy} onClick={onDiscard}>
                 discard
             </button>
-            ). commit puts them on the site.
+            ). preview shows them; commit puts them on the site.
         </>
     );
     switch (state.kind) {
@@ -176,14 +177,14 @@ function Line({ state, notes, busy, onDiscard }: { state: State; notes: Notes | 
                     {live}. {staged}
                 </>
             ) : (
-                <>{live ?? "the notes come from the Braindump folder of the vault"}. update makes a preview of the vault&apos;s notes.</>
+                <>{live ?? "the notes come from the Braindump folder of the vault"}. update looks in the vault for new notes.</>
             );
         case "starting":
             return <>asking GitHub to sync…</>;
         case "running":
             return (
                 <>
-                    syncing the vault and building the preview (
+                    checking the vault (
                     <a href={state.url} target="_blank" rel="noreferrer">
                         watch
                     </a>
@@ -191,7 +192,7 @@ function Line({ state, notes, busy, onDiscard }: { state: State; notes: Notes | 
                 </>
             );
         case "synced":
-            return staged ? <>{staged}</> : <>the site already has the vault&apos;s notes; nothing to preview.</>;
+            return staged ? <>{staged}</> : <>already up to date: the site has the vault&apos;s notes.</>;
         case "publishing":
             return <>putting the notes on the site…</>;
         case "published":

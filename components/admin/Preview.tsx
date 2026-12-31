@@ -18,8 +18,10 @@ const isPage = (href: string): href is Page => (PAGES as readonly string[]).incl
 type Props = {
     /** The draft to show. */
     site: Site;
-    /** The notes on the site, as built; the braindump page shows them as the real one does. */
+    /** What the braindump page lists: the site's notes, or the staged ones (see `staged`). */
     notes: NoteSummary[];
+    /** True when `notes` are the ones staged by the update button, not yet on the site. */
+    staged?: boolean;
     open: boolean;
     onClose: () => void;
 };
@@ -29,10 +31,10 @@ type Props = {
 // given the draft's text and the notes the site was built with, drawn at the
 // size of this window and shrunk to fit (CSS zoom in Preview.module.css). The
 // nav links and the tabs along the top switch pages; the book covers open
-// their popups as on the site. Notes staged by the braindump "update" button
-// are not in here (the site has not been built with them): their preview is
-// the link next to that button.
-export default function Preview({ site, notes, open, onClose }: Props) {
+// their popups as on the site. When the braindump "update" button has staged
+// notes, the admin reads them from GitHub and the braindump page lists those
+// instead (the full build of them is the "full build" link next to that button).
+export default function Preview({ site, notes, staged = false, open, onClose }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [page, setPage] = useState<Page>("/");
 
@@ -83,7 +85,9 @@ export default function Preview({ site, notes, open, onClose }: Props) {
                         </button>
                     ))}
                 </div>
-                <span className={styles.hint}>how the site will look once these changes are committed</span>
+                <span className={styles.hint}>
+                    how the site will look once these changes are committed{staged && <>; braindump lists the staged notes</>}
+                </span>
                 <button type="button" className={styles.close} onClick={onClose} aria-label="Close preview">
                     ×
                 </button>

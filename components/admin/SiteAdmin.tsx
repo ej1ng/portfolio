@@ -11,6 +11,7 @@ import { branchName, commitMessage, diffSite, finalizeBooks, newBookId } from ".
 import BraindumpSync from "./BraindumpSync";
 import EditableText from "./EditableText";
 import Preview from "./Preview";
+import { loadStagedNotes } from "./stagedNotes";
 import shelf from "@/components/books/Books.module.css";
 import styles from "./SiteAdmin.module.css";
 
@@ -119,6 +120,7 @@ export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
     const [status, setStatus] = useState<Status>({ kind: "idle" });
     const [justAdded, setJustAdded] = useState<string | null>(null); // a book whose popup should open at once
     const [previewOpen, setPreviewOpen] = useState(false);
+    const [staged, setStaged] = useState<NoteSummary[] | null>(null); // notes waiting on the preview branch, if any
 
     const changes = useMemo(() => (loaded ? diffSite(saved, draft) : []), [loaded, saved, draft]);
     const pending = (key: string) => changes.some((c) => c.key === key);
@@ -296,6 +298,18 @@ export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
         );
     }
 
+    // The preview opens at once with the site's notes; if the update button has
+    // staged newer ones they take their place as soon as GitHub has sent them.
+    async function openPreview() {
+        setPreviewOpen(true);
+        if (!token) return;
+        try {
+            setStaged(await loadStagedNotes(token));
+        } catch {
+            setStaged(null); // the site's notes will do
+        }
+    }
+
     const busy = status.kind === "saving" || status.kind === "loading";
     const count = changes.length;
     const statusLine = <StatusLine status={status} count={count} stale={stale} pr={pr} />;
@@ -317,7 +331,7 @@ export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
                 <button type="button" className={styles.button} disabled={!count || busy} onClick={() => void commit()}>
                     commit
                 </button>
-                <button type="button" className={styles.button} disabled={!loaded} onClick={() => setPreviewOpen(true)}>
+                <button type="button" className={styles.button} disabled={!loaded} onClick={() => void openPreview()}>
                     preview
                 </button>
                 {count > 0 && (
@@ -332,7 +346,7 @@ export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
 
             {loaded && (
                 <>
-                    <Preview site={draft} notes={notes} open={previewOpen} onClose={() => setPreviewOpen(false)} />
+                    <Preview site={draft} notes={staged ?? notes} staged={staged !== null} open={previewOpen} onClose={() => setPreviewOpen(false)} />
                     <section className={styles.section}>
                         <h2 className={styles.heading}>
                             site <span className={styles.hint}>the browser tab, search engines and the rss feed</span>

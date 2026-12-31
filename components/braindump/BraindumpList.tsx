@@ -19,9 +19,11 @@ export function NoteList({ notes, linkNotes = true }: ListProps) {
         <ul className={styles.list}>
             {notes.map((note) => (
                 <li key={note.id} className={styles.item}>
-                    <time className={`${styles.date} ${styles.faded}`} dateTime={note.date}>
-                        {formatDate(note.date).toLowerCase()}
-                    </time>
+                    {note.date && (
+                        <time className={`${styles.date} ${styles.faded}`} dateTime={note.date}>
+                            {formatDate(note.date).toLowerCase()}
+                        </time>
+                    )}
                     {linkNotes ? (
                         <Link className={styles.link} href={`/braindump/${note.id}`}>
                             {note.title}
