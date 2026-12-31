@@ -6,6 +6,10 @@
 # button (components/admin/BraindumpSync.tsx). The "Run workflow" button on
 # GitHub starts it too. It never runs on its own.
 #
+# It stops within seconds when there is nothing new: a small file kept beside
+# the notes (SOURCE_FILE) says which version of the vault's Braindump/ folder
+# they came from, and the vault is only checked out and synced if that differs.
+#
 # One-time setup: a fine-grained token with "Contents: read" on the vault
 # repository, saved in this repository's secrets as VAULT_TOKEN
 # (Settings > Secrets and variables > Actions).
@@ -24,6 +28,10 @@ concurrency:
 
 env:
   PREVIEW_BRANCH: braindump/preview
+  # Which version of the vault's Braindump/ folder the notes came from. It is
+  # committed with them, so it is on master once they are, and on the preview
+  # branch while they wait. (The sync script skips it: it only reads .md files.)
+  SOURCE_FILE: content/braindump/.source.json
 
 jobs:
   sync:
@@ -38,27 +46,60 @@ jobs:
           token: ${{ secrets.VAULT_TOKEN }}
           path: vault
           fetch-depth: 0 # the whole history, so a note's date is the day it was first committed
+      - name: Is there anything new?
+        id: check
+        run: |
+          # Git's id for the vault's Braindump/ folder as it is now. It changes
+          # only when something in that folder does, not when the rest of the
+          # vault is committed; "none" if the vault has no such folder.
+          folder=$(git -C vault rev-parse -q --verify HEAD:Braindump 2>/dev/null || echo none)
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+          synced_from() { git show "$1:$SOURCE_FILE" 2>/dev/null | jq -r .folder; }
+          if [ "$(synced_from HEAD)" = "$folder" ]; then
+            echo "The site already has the vault's notes; nothing to do."
+            # A preview left over from before would be stale now.
+            git push origin --delete "$PREVIEW_BRANCH" 2>/dev/null || true
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git fetch -q origin "$PREVIEW_BRANCH" 2>/dev/null && [ "$(synced_from FETCH_HEAD)" = "$folder" ]; then
+            echo "The preview already has the vault's notes; nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.run == 'true'
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: VAULT="$GITHUB_WORKSPACE/vault" npm run sync-braindump
+      - if: steps.check.outputs.run == 'true'
+        run: npm ci
+      - if: steps.check.outputs.run == 'true'
+        run: VAULT="$GITHUB_WORKSPACE/vault" npm run sync-braindump
       - name: Put what changed on the preview branch
         id: stage
+        if: steps.check.outputs.run == 'true'
+        env:
+          FOLDER: ${{ steps.check.outputs.folder }}
         run: |
           # Either folder may not exist yet (no images until a note has one), and
           # git refuses a path that matches nothing, so each is staged on its own.
           for folder in content/braindump public/braindump; do
             git add -A -- "$folder" 2>/dev/null || true
           done
-          if git diff --cached --quiet; then
+          # The vault's folder changed, but the notes it produces may not have
+          # (a draft, say). Then there is nothing to preview; the record is left
+          # as it was, and the next run will check the vault again.
+          if git diff --cached --quiet -- . ":(exclude)$SOURCE_FILE"; then
             echo "The site already has the vault's notes; nothing to preview."
-            # A preview left over from before would be stale now.
             git push origin --delete "$PREVIEW_BRANCH" 2>/dev/null || true
             echo "staged=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          jq -n --arg folder "$FOLDER" --arg commit "$(git -C vault rev-parse HEAD)" --arg date "$(date -u +%FT%TZ)" \
+            '{folder: $folder, vaultCommit: $commit, date: $date}' > "$SOURCE_FILE"
+          git add -- "$SOURCE_FILE"
           git config user.name "${{ github.actor }}"
           git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
           git commit -m "Sync braindump from the vault"

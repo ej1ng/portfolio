@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import BookCard from "@/components/books/BookCard";
+import { NoteList, type NoteSummary } from "@/components/braindump/BraindumpList";
 import Wordmark from "@/components/Wordmark";
-import { GitHubError, REPO, branchTip, createBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
+import { GitHubError, REPO, branchTip, createBranch, deleteBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
 import { branchName, commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
 import BraindumpSync from "./BraindumpSync";
 import EditableText from "./EditableText";
 import Preview from "./Preview";
+import { loadStagedNotes } from "./stagedNotes";
 import shelf from "@/components/books/Books.module.css";
 import styles from "./SiteAdmin.module.css";
 
@@ -94,13 +96,19 @@ function writePullRequest(pr: PullRequest | null) {
 // as one commit of content/site.json on a branch named after the change
 // (admin/rate-norwegian-wood-4-5) and opens a pull request for it. Merging the
 // pull request rebuilds the site. While it is open, the admin reads from and
-// commits to its branch, so further edits join the same pull request. The
-// draft is kept in this browser, so it is still there after closing the page.
+// commits to its branch, so further edits join the same pull request; once it
+// is merged or closed the branch is deleted. The draft is kept in this browser,
+// so it is still there after closing the page.
 //
 // Only someone holding a GitHub token for the repository can commit, so the
 // page can be public: without a token it does nothing. The token stays in this
 // browser (localStorage) and is only ever sent to api.github.com.
-export default function SiteAdmin() {
+//
+// `notes` are the braindump notes the site was built with (app/(admin)/admin/page.tsx
+// reads them at build time): the braindump section and the preview show them
+// as the site does. The notes themselves are not edited here; they come from
+// the vault through the section's update and commit buttons.
+export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
     // null until the saved token has been read, so the first paint matches the server's.
     const [token, setToken] = useState<string | null>(null);
     const [tokenDraft, setTokenDraft] = useState("");
@@ -113,6 +121,7 @@ export default function SiteAdmin() {
     const [status, setStatus] = useState<Status>({ kind: "idle" });
     const [justAdded, setJustAdded] = useState<string | null>(null); // a book whose popup should open at once
     const [previewOpen, setPreviewOpen] = useState(false);
+    const [staged, setStaged] = useState<NoteSummary[] | null>(null); // notes waiting on the preview branch, if any
 
     const changes = useMemo(() => (loaded ? diffSite(saved, draft) : []), [loaded, saved, draft]);
     const pending = (key: string) => changes.some((c) => c.key === key);
@@ -123,7 +132,12 @@ export default function SiteAdmin() {
             // A pull request left open by an earlier commit: keep working on its branch.
             // Once it has been merged (or closed) the live branch is read instead.
             let open = readPullRequest();
-            if (open && !(await pullRequestOpen(t, open.number))) open = null;
+            if (open && !(await pullRequestOpen(t, open.number))) {
+                // Merged or closed on GitHub, so its branch has done its job; it
+                // may already be gone. Failing to delete it is no reason to stop.
+                await deleteBranch(t, open.branch).catch(() => undefined);
+                open = null;
+            }
             writePullRequest(open);
             setPr(open);
             const file = await fetchFile(t, SITE_PATH, open?.branch);
@@ -290,6 +304,18 @@ export default function SiteAdmin() {
         );
     }
 
+    // The preview opens at once with the site's notes; if the update button has
+    // staged newer ones they take their place as soon as GitHub has sent them.
+    async function openPreview() {
+        setPreviewOpen(true);
+        if (!token) return;
+        try {
+            setStaged(await loadStagedNotes(token));
+        } catch {
+            setStaged(null); // the site's notes will do
+        }
+    }
+
     const busy = status.kind === "saving" || status.kind === "loading";
     const count = changes.length;
     const statusLine = <StatusLine status={status} count={count} stale={stale} pr={pr} />;
@@ -311,7 +337,7 @@ export default function SiteAdmin() {
                 <button type="button" className={styles.button} disabled={!count || busy} onClick={() => void commit()}>
                     commit
                 </button>
-                <button type="button" className={styles.button} disabled={!loaded} onClick={() => setPreviewOpen(true)}>
+                <button type="button" className={styles.button} disabled={!loaded} onClick={() => void openPreview()}>
                     preview
                 </button>
                 {count > 0 && (
@@ -326,7 +352,7 @@ export default function SiteAdmin() {
 
             {loaded && (
                 <>
-                    <Preview site={draft} open={previewOpen} onClose={() => setPreviewOpen(false)} />
+                    <Preview site={draft} notes={staged ?? notes} staged={staged !== null} open={previewOpen} onClose={() => setPreviewOpen(false)} />
                     <section className={styles.section}>
                         <h2 className={styles.heading}>
                             site <span className={styles.hint}>the browser tab, search engines and the rss feed</span>
@@ -396,15 +422,21 @@ export default function SiteAdmin() {
                                 className={styles.pageTitle}
                                 pending={pending(`${page}.title`)}
                             />
-                            <EditableText
-                                value={draft[page].note}
-                                onChange={(note) => editPage(page, { note })}
-                                label={`${page} page note`}
-                                multiline
-                                placeholder="(no note)"
-                                className={styles.pageNote}
-                                pending={pending(`${page}.note`)}
-                            />
+                            {page === "braindump" && notes.length > 0 ? (
+                                // As on the site: the notes take the place of the page's note
+                                // while there are any. They come from the vault, not from here.
+                                <NoteList notes={notes} />
+                            ) : (
+                                <EditableText
+                                    value={draft[page].note}
+                                    onChange={(note) => editPage(page, { note })}
+                                    label={`${page} page note`}
+                                    multiline
+                                    placeholder="(no note)"
+                                    className={styles.pageNote}
+                                    pending={pending(`${page}.note`)}
+                                />
+                            )}
                             {page === "braindump" && <BraindumpSync token={token} />}
                         </section>
                     ))}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import BookShelf from "@/components/books/BookShelf";
+import BraindumpList, { type NoteSummary } from "@/components/braindump/BraindumpList";
 import ComingSoon from "@/components/ComingSoon";
 import Landing from "@/components/landing/Landing";
 import Shell from "@/components/Shell";
@@ -17,16 +18,23 @@ const isPage = (href: string): href is Page => (PAGES as readonly string[]).incl
 type Props = {
     /** The draft to show. */
     site: Site;
+    /** What the braindump page lists: the site's notes, or the staged ones (see `staged`). */
+    notes: NoteSummary[];
+    /** True when `notes` are the ones staged by the update button, not yet on the site. */
+    staged?: boolean;
     open: boolean;
     onClose: () => void;
 };
 
 // A popup showing the site as it will look once the draft is committed. Inside
 // is the real thing: the same nav, grey boxes and pages the site is built from,
-// given the draft's text, drawn at the size of this window and shrunk to fit
-// (CSS zoom in Preview.module.css). The nav links and the tabs along the top
-// switch pages; the book covers open their popups as on the site.
-export default function Preview({ site, open, onClose }: Props) {
+// given the draft's text and the notes the site was built with, drawn at the
+// size of this window and shrunk to fit (CSS zoom in Preview.module.css). The
+// nav links and the tabs along the top switch pages; the book covers open
+// their popups as on the site. When the braindump "update" button has staged
+// notes, the admin reads them from GitHub and the braindump page lists those
+// instead (the full build of them is the "full build" link next to that button).
+export default function Preview({ site, notes, staged = false, open, onClose }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [page, setPage] = useState<Page>("/");
 
@@ -77,7 +85,9 @@ export default function Preview({ site, open, onClose }: Props) {
                         </button>
                     ))}
                 </div>
-                <span className={styles.hint}>how the site will look once these changes are committed</span>
+                <span className={styles.hint}>
+                    how the site will look once these changes are committed{staged && <>; braindump lists the staged notes</>}
+                </span>
                 <button type="button" className={styles.close} onClick={onClose} aria-label="Close preview">
                     ×
                 </button>
@@ -86,7 +96,7 @@ export default function Preview({ site, open, onClose }: Props) {
                 <Shell links={site.nav} onNavigate={navigate}>
                     {page === "/" && <Landing intro={site.home.intro} />}
                     {page === "/work" && <ComingSoon title={site.work.title} note={site.work.note} />}
-                    {page === "/braindump" && <ComingSoon title={site.braindump.title} note={site.braindump.note} />}
+                    {page === "/braindump" && <BraindumpList title={site.braindump.title} note={site.braindump.note} notes={notes} linkNotes={false} />}
                     {page === "/books" && <BookShelf title={site.books.title} books={site.books.list} />}
                 </Shell>
             </div>
