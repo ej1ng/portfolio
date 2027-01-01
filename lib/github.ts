@@ -83,6 +83,25 @@ export async function saveFile(token: string, path: string, text: string, sha: s
     return result.content.sha;
 }
 
+// The sha of a file on a branch, or null if there is no such file. Needed to
+// replace a file (see saveFile). The file's bytes come along, which is fine
+// for the small images this is used for.
+async function fileSha(token: string, path: string, branch: string): Promise<string | null> {
+    const response = await fetch(`${CONTENTS}${path}?ref=${encodeURIComponent(branch)}`, { headers: headers(token), cache: "no-store" });
+    if (response.status === 404) return null;
+    if (!response.ok) return fail(response);
+    return (await response.json()).sha ?? null;
+}
+
+// Writes a binary file (its bytes as base64, like an image) as one commit on
+// the branch, replacing it if it is already there.
+export async function saveBinaryFile(token: string, path: string, base64: string, message: string, branch: string): Promise<void> {
+    const sha = await fileSha(token, path, branch);
+    const body: Record<string, string> = { message, content: base64, branch };
+    if (sha) body.sha = sha;
+    await call(token, `contents/${path}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
 // The commit a branch is at right now, or null if there is no such branch.
 export async function branchTip(token: string, branch: string): Promise<string | null> {
     try {

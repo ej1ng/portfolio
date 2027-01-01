@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
+import { readCover } from "@/lib/covers";
 import { BOOK_STATUSES, type Book } from "@/lib/site";
 import StarRating from "./StarRating";
 import styles from "./BookCard.module.css";
@@ -30,10 +31,12 @@ type Props = {
 // Digits only, so "1987abc" becomes 1987 and "" becomes 0 (unknown).
 const toCount = (text: string) => Number(text.replace(/\D/g, "")) || 0;
 
-// A mock book cover (a button). Clicking it opens a popup laid out like a
-// palette card: a numbered heading, the author line, the title in the display
-// face, a row of star tiles with the rating, a few facts, and the review.
-// The popup closes on the × button, Escape, or a click on the backdrop.
+// A book cover (a button): the cover photo uploaded on the admin page, or,
+// for a book without one, a mock cover with the number, title and author.
+// Clicking it opens a popup laid out like a palette card: a numbered heading,
+// the author line, the title in the display face, a row of star tiles with
+// the rating, a few facts, and the review. The popup closes on the × button,
+// Escape, or a click on the backdrop.
 //
 // On the admin page every part of the popup can be typed into; the edits go
 // to a draft held by the page, and nothing reaches GitHub until commit is pressed.
@@ -60,13 +63,36 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
     const year = book.year || "—";
     const editing = Boolean(onEdit);
 
+    // Admin page: a photo picked in the file input becomes the book's cover in
+    // the draft (shrunk to a small JPEG first, see lib/covers.ts).
+    const pickCover = async (file: File | undefined) => {
+        if (!file || !onEdit) return;
+        try {
+            onEdit({ cover: await readCover(file) });
+        } catch (e) {
+            window.alert(e instanceof Error ? e.message : "Could not read that image.");
+        }
+    };
+
     return (
         <div className={styles.item}>
-            <button type="button" className={styles.cover} onClick={() => setOpen(true)} aria-haspopup="dialog">
-                <span className={styles.coverNumber}>{number}</span>
-                <span className={styles.coverTitle}>{title.toLowerCase()}.</span>
-                <span className={styles.coverAuthor}>{book.author}</span>
-            </button>
+            {book.cover ? (
+                <button
+                    type="button"
+                    className={`${styles.cover} ${styles.coverPhoto}`}
+                    onClick={() => setOpen(true)}
+                    aria-haspopup="dialog"
+                    aria-label={`${number} ${title}`}
+                >
+                    <img className={styles.coverImage} src={book.cover} alt="" />
+                </button>
+            ) : (
+                <button type="button" className={styles.cover} onClick={() => setOpen(true)} aria-haspopup="dialog">
+                    <span className={styles.coverNumber}>{number}</span>
+                    <span className={styles.coverTitle}>{title.toLowerCase()}.</span>
+                    <span className={styles.coverAuthor}>{book.author}</span>
+                </button>
+            )}
             <p className={styles.caption}>{book.rating ? score : "not rated yet"}</p>
 
             <dialog
@@ -173,6 +199,30 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
                                 )}
                             </dd>
                         </div>
+                        {onEdit && (
+                            <div className={styles.fact}>
+                                <dt className={styles.label}>cover</dt>
+                                <dd className={`${styles.value} ${styles.coverActions}`}>
+                                    <label className={styles.upload}>
+                                        {book.cover ? "replace photo" : "upload a photo"}
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            className={styles.fileInput}
+                                            onChange={(e) => {
+                                                void pickCover(e.target.files?.[0]);
+                                                e.target.value = "";
+                                            }}
+                                        />
+                                    </label>
+                                    {book.cover && (
+                                        <button type="button" className={styles.upload} onClick={() => onEdit({ cover: undefined })}>
+                                            remove
+                                        </button>
+                                    )}
+                                </dd>
+                            </div>
+                        )}
                         <div className={styles.fact}>
                             <dt className={styles.label}>status</dt>
                             <dd className={styles.value}>

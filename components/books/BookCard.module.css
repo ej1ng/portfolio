@@ -60,6 +60,21 @@
     color: var(--card-accent);
 }
 
+/* A cover that is a photo (uploaded on the admin page): the photo fills the
+   rectangle, in place of the mock cover's text and spine */
+.coverPhoto {
+    padding: 0;
+    overflow: hidden;
+    box-shadow: none;
+    background-color: var(--card-surface);
+}
+.coverImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 /* The rating under the cover, in the page's own text style */
 .caption {
     margin: 0;
@@ -304,6 +319,39 @@
     outline: 1px solid var(--card-accent);
     outline-offset: 2px;
 }
+/* Admin page, the "cover" fact: upload / replace / remove, as links; the file
+   input itself is hidden behind its label */
+.coverActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+.upload {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--card-accent);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+}
+.upload:hover,
+.upload:focus-visible,
+.upload:focus-within {
+    background-color: var(--card-accent);
+    color: var(--card-base);
+    text-decoration: none;
+    outline: none;
+}
+.fileInput {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
 /* "02 / [title]": the input takes the rest of the line */
 .headingEdit {
     display: flex;
