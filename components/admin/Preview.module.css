@@ -13,7 +13,6 @@
     margin: auto;
     padding: 0;
     border: 1px solid var(--line);
-    border-radius: 6px;
     background-color: var(--page-bg);
     color: var(--wordmark-color);
     font-family: var(--font-text);

@@ -7,11 +7,12 @@ import { NoteList, type NoteSummary } from "@/components/braindump/BraindumpList
 import Wordmark from "@/components/Wordmark";
 import { GitHubError, REPO, branchTip, createBranch, deleteBranch, fetchFile, openPullRequest, pullRequestOpen, saveFile, type PullRequest } from "@/lib/github";
 import { SITE, SITE_PATH, parseSite, serializeSite, type Book, type PageKey, type Site } from "@/lib/site";
-import { branchName, commitMessage, diffSite, finalizeBooks, newBookId } from "./changes";
+import { branchName, commitMessage, diffSite, finalizeBooks, isNewBook, newBookId } from "./changes";
 import BraindumpSync from "./BraindumpSync";
 import EditableText from "./EditableText";
 import Preview from "./Preview";
 import { loadStagedNotes } from "./stagedNotes";
+import { uploadCovers } from "./covers";
 import shelf from "@/components/books/Books.module.css";
 import styles from "./SiteAdmin.module.css";
 
@@ -234,9 +235,13 @@ export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
             setStatus({ kind: "error", message: "Every book needs a title before committing." });
             return;
         }
+        const bare = draft.books.list.find((b) => isNewBook(b) && (!b.author.trim() || !b.cover));
+        if (bare) {
+            setStatus({ kind: "error", message: `${bare.title.trim()} needs an author and a cover photo before committing.` });
+            return;
+        }
         setStatus({ kind: "saving" });
         try {
-            const final = finalizeBooks(draft);
             const message = commitMessage(changes);
             let target = pr;
             if (!target) {
@@ -248,13 +253,16 @@ export default function SiteAdmin({ notes }: { notes: NoteSummary[] }) {
                 const base = branchName(changes);
                 let branch = base;
                 for (let n = 2; !(await createBranch(token, branch, tip)); n++) branch = `${base}-${n}`;
-                await saveFile(token, SITE_PATH, serializeSite(final), sha, message, branch);
+                target = { number: 0, branch, url: "" }; // no pull request yet; opened below
+            }
+            // New cover photos go up first, one commit each, so site.json can point at them.
+            const final = await uploadCovers(token, finalizeBooks(draft), target.branch);
+            await saveFile(token, SITE_PATH, serializeSite(final), sha, message, target.branch);
+            if (!target.number) {
                 const body = changes.map((c) => `- ${c.sentence}`).join("\n");
-                target = await openPullRequest(token, branch, message, body);
+                target = await openPullRequest(token, target.branch, message, body);
                 writePullRequest(target);
                 setPr(target);
-            } else {
-                await saveFile(token, SITE_PATH, serializeSite(final), sha, message, target.branch);
             }
             // The file's sha on the branch is now whatever this commit wrote.
             const written = await fetchFile(token, SITE_PATH, target.branch);

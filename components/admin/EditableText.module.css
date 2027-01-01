@@ -6,13 +6,19 @@
 .wrap {
     display: grid;
     width: fit-content;
-    border-radius: 2px;
     outline: 1px dashed color-mix(in srgb, var(--wordmark-color) 30%, transparent);
     outline-offset: 4px;
     transition: outline-color 120ms ease-out;
 }
-.wrap:hover {
-    outline-color: color-mix(in srgb, var(--wordmark-color) 60%, transparent);
+/* Hovered (and not being typed in): the text flips like a hovered nav link,
+   so anything that can be clicked on the admin page looks the same way */
+.wrap:hover:not(:focus-within) {
+    background-color: var(--flip-bg);
+    color: var(--flip-color);
+    outline-color: var(--flip-bg);
+}
+.wrap:hover:not(:focus-within)[data-pending]::before {
+    background-color: var(--flip-color);
 }
 .wrap:focus-within {
     outline-style: solid;

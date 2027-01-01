@@ -3,7 +3,8 @@ import siteJson from "@/content/site.json";
 
 // Every word on the site that is not code lives in content/site.json: the nav
 // labels, the intro line, each page's title and note, the books with their
-// stars and reviews, and the site's title and description. The pages read it
+// stars, reviews and cover photos (the photos themselves are files under
+// public/assets/covers), and the site's title and description. The pages read it
 // when the site is built; the admin page (app/(admin)/admin) rewrites it through
 // the GitHub API, as a commit on its own branch with a pull request into master.
 // Vercel rebuilds the site on every push to master, so a change is live about a
@@ -41,6 +42,8 @@ const bookSchema = z.object({
     status: z.enum(BOOK_STATUSES).catch("read"),
     /** The title in its original language, shown under the author line in the popup. */
     subtitle: z.string().optional().catch(undefined),
+    /** The cover photo's address on the site (/assets/covers/<id>.jpg), uploaded on the admin page; none shows the mock cover. */
+    cover: z.string().optional().catch(undefined),
     /** Stars given, 0 (none) to 5. */
     rating: z.coerce.number().int().min(0).max(5).catch(0),
     /** What I wrote about it; empty if nothing yet. */
@@ -110,6 +113,7 @@ export function serializeSite(site: Site): string {
                 pages: book.pages,
                 status: book.status,
                 ...(book.subtitle?.trim() ? { subtitle: book.subtitle.trim() } : {}),
+                ...(book.cover ? { cover: book.cover } : {}),
                 rating: book.rating,
                 review: book.review.trim(),
             })),

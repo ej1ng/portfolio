@@ -92,6 +92,14 @@
     font: inherit;
     font-family: var(--font-mono);
 }
+.input:hover:not(:focus) {
+    background-color: var(--flip-bg);
+    color: var(--flip-color);
+    border-color: var(--flip-bg);
+}
+.input:hover:not(:focus)::placeholder {
+    color: color-mix(in srgb, var(--flip-color) 70%, transparent);
+}
 .input:focus-visible {
     outline: 1px solid var(--wordmark-color);
     outline-offset: 2px;
@@ -201,7 +209,6 @@
     aspect-ratio: 2 / 3;
     padding: 16px;
     border: 1px dashed color-mix(in srgb, var(--wordmark-color) 50%, transparent);
-    border-radius: 6px 10px 10px 6px;
     background: transparent;
     color: var(--wordmark-color);
     font: inherit;

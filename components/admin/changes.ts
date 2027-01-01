@@ -57,10 +57,13 @@ export function diffSite(saved: Site, draft: Site): Change[] {
         }
         const rated = old.rating !== book.rating;
         const reviewed = !same(old.review, book.review);
+        const covered = (old.cover ?? "") !== (book.cover ?? "");
         const details = !sameDetails(old, book);
-        if (!rated && !reviewed && !details) continue;
+        if (!rated && !reviewed && !covered && !details) continue;
         let sentence: string;
-        if (details) sentence = rated || reviewed ? `Update ${name}` : `Edit ${name}`;
+        if (details) sentence = rated || reviewed || covered ? `Update ${name}` : `Edit ${name}`;
+        else if (covered && !rated && !reviewed) sentence = book.cover ? `Add a cover for ${name}` : `Remove the cover of ${name}`;
+        else if (covered) sentence = `Update ${name}`;
         else if (rated && reviewed) sentence = `Rate ${name} ${book.rating}/5 and review it`;
         else if (rated) sentence = book.rating ? `Rate ${name} ${book.rating}/5` : `Remove rating for ${name}`;
         else sentence = book.review.trim() ? `Review ${name}` : `Remove review of ${name}`;
@@ -91,6 +94,8 @@ export function branchName(changes: Change[]): string {
 // that were added by hand ("norwegian-wood"), so the file reads well.
 const NEW_ID = "new-";
 export const newBookId = () => `${NEW_ID}${Date.now().toString(36)}`;
+/** Added on the admin page and not committed yet. */
+export const isNewBook = (book: Book) => book.id.startsWith(NEW_ID);
 
 export function finalizeBooks(site: Site): Site {
     const taken = new Set(site.books.list.filter((b) => !b.id.startsWith(NEW_ID)).map((b) => b.id));

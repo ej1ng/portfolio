@@ -1,22 +1,21 @@
 /* The five star tiles. Colours come from the popup (components/books/BookCard.module.css
-   sets --card-base, --card-surface, --card-type and --card-accent). */
+   sets --card-base, --card-surface, --card-accent, --card-muted and --card-line). */
 .rating {
     display: flex;
-    gap: 12px;
+    gap: 8px;
 }
 
-/* One tile per star: like a colour swatch, dark until it is lit */
+/* One small square tile per star: plain until it is lit */
 .star {
     box-sizing: border-box;
-    width: clamp(40px, 4.2vw, 56px);
+    width: clamp(24px, 2.2vw, 30px);
     aspect-ratio: 1;
     padding: 0;
     display: grid;
     place-items: center;
-    border-radius: 8px;
     background-color: var(--card-surface);
-    border: 1px solid color-mix(in srgb, var(--card-accent) 45%, transparent);
-    color: color-mix(in srgb, var(--card-accent) 45%, transparent);
+    border: 1px solid var(--card-line);
+    color: var(--card-muted);
     transition:
         background-color 120ms ease-out,
         color 120ms ease-out,
@@ -39,8 +38,8 @@
 }
 
 .glyph {
-    width: 46%;
-    height: 46%;
+    width: 56%;
+    height: 56%;
     fill: currentColor;
 }
 
