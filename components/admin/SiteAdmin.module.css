@@ -234,13 +234,3 @@
         transition: none;
     }
 }
-
-/* Everything on the admin page that can be clicked shows the pointer, as a
-   button does: buttons, links, labels, selects, and text boxes until they are
-   being typed in. (The book popups and the preview are inside the page too.) */
-.page :is(button, a, label, select):not(:disabled) {
-    cursor: pointer;
-}
-.page :is(input, textarea):not(:focus):not(:disabled) {
-    cursor: pointer;
-}

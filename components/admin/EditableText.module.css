@@ -55,10 +55,6 @@
 .field:focus {
     outline: none;
 }
-/* The pointer, as over a button, until it is being typed in */
-.field:not(:focus) {
-    cursor: pointer;
-}
 .field::placeholder {
     color: color-mix(in srgb, currentColor 45%, transparent);
 }

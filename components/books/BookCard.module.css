@@ -163,7 +163,6 @@
     overflow: hidden;
     border: 1px dashed var(--card-line);
     background-color: var(--card-surface);
-    cursor: pointer;
     transition: border-color 120ms ease-out;
 }
 .drop:hover,
@@ -435,14 +434,4 @@
     .dialog[open] {
         animation: none;
     }
-}
-
-/* Clickable things show the pointer, on the site as on the admin page */
-.cover,
-.close,
-.commit:not(:disabled),
-.discard,
-.textButton,
-.drop {
-    cursor: pointer;
 }
