@@ -6,7 +6,6 @@
 .wrap {
     display: grid;
     width: fit-content;
-    border-radius: 2px;
     outline: 1px dashed color-mix(in srgb, var(--wordmark-color) 30%, transparent);
     outline-offset: 4px;
     transition: outline-color 120ms ease-out;

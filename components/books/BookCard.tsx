@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { MouseEvent, ReactNode } from "react";
+import type { DragEvent, MouseEvent, ReactNode } from "react";
 import { readCover } from "@/lib/covers";
 import { BOOK_STATUSES, type Book } from "@/lib/site";
 import StarRating from "./StarRating";
@@ -31,18 +31,19 @@ type Props = {
 // Digits only, so "1987abc" becomes 1987 and "" becomes 0 (unknown).
 const toCount = (text: string) => Number(text.replace(/\D/g, "")) || 0;
 
-// A book cover (a button): the cover photo uploaded on the admin page, or,
-// for a book without one, a mock cover with the number, title and author.
-// Clicking it opens a popup laid out like a palette card: a numbered heading,
-// the author line, the title in the display face, a row of star tiles with
-// the rating, a few facts, and the review. The popup closes on the × button,
-// Escape, or a click on the backdrop.
+// A book on the shelf (a button): its cover photo, uploaded on the admin page,
+// or a "no image" mark until it has one. Clicking it opens a popup in the
+// site's own colours: the cover on the left; the title, author, stars and a
+// few facts on the right; the review across the bottom. The popup closes on
+// the × button, Escape, or a click on the backdrop.
 //
-// On the admin page every part of the popup can be typed into; the edits go
-// to a draft held by the page, and nothing reaches GitHub until commit is pressed.
+// On the admin page every part of the popup can be typed into, the cover is a
+// drop zone for a photo, and the edits go to a draft held by the page; nothing
+// reaches GitHub until commit is pressed.
 export default function BookCard({ book, index, onEdit, onRemove, pending, onCommit, onDiscard, status, openAtFirst }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [open, setOpen] = useState(Boolean(openAtFirst));
+    const [dragging, setDragging] = useState(false);
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -56,15 +57,8 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
         if (e.target === e.currentTarget) setOpen(false);
     };
 
-    const number = String(index + 1).padStart(2, "0");
-    const titleId = `book-${book.id}-title`;
-    const title = book.title.trim() || "untitled";
-    const score = book.rating ? `${book.rating} / 5` : "— / 5";
-    const year = book.year || "—";
-    const editing = Boolean(onEdit);
-
-    // Admin page: a photo picked in the file input becomes the book's cover in
-    // the draft (shrunk to a small JPEG first, see lib/covers.ts).
+    // Admin page: a photo chosen or dropped becomes the book's cover in the
+    // draft (shrunk to a small JPEG first, see lib/covers.ts).
     const pickCover = async (file: File | undefined) => {
         if (!file || !onEdit) return;
         try {
@@ -73,26 +67,30 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
             window.alert(e instanceof Error ? e.message : "Could not read that image.");
         }
     };
+    const onDragOver = (e: DragEvent) => {
+        e.preventDefault();
+        setDragging(true);
+    };
+    const onDrop = (e: DragEvent) => {
+        e.preventDefault();
+        setDragging(false);
+        void pickCover(e.dataTransfer.files?.[0]);
+    };
+
+    const number = String(index + 1).padStart(2, "0");
+    const titleId = `book-${book.id}-title`;
+    const title = book.title.trim() || "untitled";
+    const score = book.rating ? `${book.rating} / 5` : "— / 5";
+    const year = book.year || "—";
+    const editing = Boolean(onEdit);
+
+    const picture = book.cover ? <img className={styles.coverImage} src={book.cover} alt="" /> : <NoImage />;
 
     return (
         <div className={styles.item}>
-            {book.cover ? (
-                <button
-                    type="button"
-                    className={`${styles.cover} ${styles.coverPhoto}`}
-                    onClick={() => setOpen(true)}
-                    aria-haspopup="dialog"
-                    aria-label={`${number} ${title}`}
-                >
-                    <img className={styles.coverImage} src={book.cover} alt="" />
-                </button>
-            ) : (
-                <button type="button" className={styles.cover} onClick={() => setOpen(true)} aria-haspopup="dialog">
-                    <span className={styles.coverNumber}>{number}</span>
-                    <span className={styles.coverTitle}>{title.toLowerCase()}.</span>
-                    <span className={styles.coverAuthor}>{book.author}</span>
-                </button>
-            )}
+            <button type="button" className={styles.cover} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`${number} ${title}`}>
+                {picture}
+            </button>
             <p className={styles.caption}>{book.rating ? score : "not rated yet"}</p>
 
             <dialog
@@ -107,108 +105,25 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
                         ×
                     </button>
 
-                    {onEdit ? (
-                        <>
-                            <h2 id={titleId} className={`${styles.heading} ${styles.headingEdit}`}>
-                                <span>{number} /</span>
-                                <input
-                                    className={`${styles.edit} ${styles.editTitle}`}
-                                    value={book.title}
-                                    placeholder="title"
-                                    aria-label="title"
-                                    spellCheck={false}
-                                    onChange={(e) => onEdit({ title: e.target.value })}
-                                />
-                            </h2>
-                            <p className={styles.byline}>
-                                <input
-                                    className={`${styles.edit} ${styles.editAuthor}`}
-                                    value={book.author}
-                                    placeholder="author"
-                                    aria-label="author"
-                                    spellCheck={false}
-                                    onChange={(e) => onEdit({ author: e.target.value })}
-                                />{" "}
-                                — {year}.
-                                <input
-                                    className={`${styles.edit} ${styles.editSubtitle}`}
-                                    value={book.subtitle ?? ""}
-                                    placeholder="original title"
-                                    aria-label="title in its original language"
-                                    spellCheck={false}
-                                    onChange={(e) => onEdit({ subtitle: e.target.value })}
-                                />
-                            </p>
-                        </>
-                    ) : (
-                        <>
-                            <h2 id={titleId} className={styles.heading}>
-                                {number} / {book.title}
-                            </h2>
-                            <p className={styles.byline}>
-                                {book.author} — {year}.{book.subtitle && <span className={styles.original}>{book.subtitle}</span>}
-                            </p>
-                        </>
-                    )}
-                    <p className={styles.display}>{title.toLowerCase()}.</p>
-
-                    <div className={styles.row}>
-                        <div className={styles.field}>
-                            <span className={styles.label}>rating</span>
-                            <StarRating value={book.rating} onChange={onEdit && ((rating) => onEdit({ rating }))} />
-                            <span className={styles.value}>{score}</span>
-                        </div>
-                    </div>
-
-                    <dl className={styles.facts}>
-                        <div className={styles.fact}>
-                            <dt className={styles.label}>author</dt>
-                            <dd className={styles.value}>{book.author || "—"}</dd>
-                        </div>
-                        <div className={styles.fact}>
-                            <dt className={styles.label}>published</dt>
-                            <dd className={styles.value}>
-                                {onEdit ? (
-                                    <input
-                                        className={`${styles.edit} ${styles.editNumber}`}
-                                        value={book.year || ""}
-                                        inputMode="numeric"
-                                        placeholder="year"
-                                        aria-label="year first published"
-                                        onChange={(e) => onEdit({ year: toCount(e.target.value) })}
-                                    />
-                                ) : (
-                                    year
-                                )}
-                            </dd>
-                        </div>
-                        <div className={styles.fact}>
-                            <dt className={styles.label}>pages</dt>
-                            <dd className={styles.value}>
-                                {onEdit ? (
-                                    <input
-                                        className={`${styles.edit} ${styles.editNumber}`}
-                                        value={book.pages || ""}
-                                        inputMode="numeric"
-                                        placeholder="pages"
-                                        aria-label="pages"
-                                        onChange={(e) => onEdit({ pages: toCount(e.target.value) })}
-                                    />
-                                ) : (
-                                    book.pages || "—"
-                                )}
-                            </dd>
-                        </div>
-                        {onEdit && (
-                            <div className={styles.fact}>
-                                <dt className={styles.label}>cover</dt>
-                                <dd className={`${styles.value} ${styles.coverActions}`}>
-                                    <label className={styles.upload}>
-                                        {book.cover ? "replace photo" : "upload a photo"}
+                    <div className={styles.top}>
+                        {/* Left: the cover. On the admin page it takes a dropped or chosen photo. */}
+                        <div className={styles.side}>
+                            {onEdit ? (
+                                <>
+                                    <label
+                                        className={styles.drop}
+                                        data-dragging={dragging || undefined}
+                                        onDragOver={onDragOver}
+                                        onDragLeave={() => setDragging(false)}
+                                        onDrop={onDrop}
+                                    >
+                                        {picture}
+                                        <span className={styles.dropHint}>{book.cover ? "drop or click to replace" : "drop a photo here, or click to choose one"}</span>
                                         <input
                                             type="file"
                                             accept="image/*"
                                             className={styles.fileInput}
+                                            aria-label="cover photo"
                                             onChange={(e) => {
                                                 void pickCover(e.target.files?.[0]);
                                                 e.target.value = "";
@@ -216,36 +131,131 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
                                         />
                                     </label>
                                     {book.cover && (
-                                        <button type="button" className={styles.upload} onClick={() => onEdit({ cover: undefined })}>
-                                            remove
+                                        <button type="button" className={styles.textButton} onClick={() => onEdit({ cover: undefined })}>
+                                            remove photo
                                         </button>
                                     )}
-                                </dd>
-                            </div>
-                        )}
-                        <div className={styles.fact}>
-                            <dt className={styles.label}>status</dt>
-                            <dd className={styles.value}>
-                                {onEdit ? (
-                                    <select
-                                        className={styles.edit}
-                                        value={book.status}
-                                        aria-label="status"
-                                        onChange={(e) => onEdit({ status: e.target.value as Book["status"] })}
-                                    >
-                                        {BOOK_STATUSES.map((s) => (
-                                            <option key={s} value={s}>
-                                                {s}
-                                            </option>
-                                        ))}
-                                    </select>
-                                ) : (
-                                    book.status
-                                )}
-                            </dd>
+                                </>
+                            ) : (
+                                <div className={styles.sideCover}>{picture}</div>
+                            )}
                         </div>
-                    </dl>
 
+                        {/* Right: who and what, the stars, the facts */}
+                        <div className={styles.details}>
+                            {onEdit ? (
+                                <>
+                                    <h2 id={titleId} className={`${styles.heading} ${styles.headingEdit}`}>
+                                        <span>{number} /</span>
+                                        <input
+                                            className={`${styles.edit} ${styles.editTitle}`}
+                                            value={book.title}
+                                            placeholder="title"
+                                            aria-label="title"
+                                            spellCheck={false}
+                                            onChange={(e) => onEdit({ title: e.target.value })}
+                                        />
+                                    </h2>
+                                    <p className={styles.byline}>
+                                        <input
+                                            className={`${styles.edit} ${styles.editAuthor}`}
+                                            value={book.author}
+                                            placeholder="author"
+                                            aria-label="author"
+                                            spellCheck={false}
+                                            onChange={(e) => onEdit({ author: e.target.value })}
+                                        />{" "}
+                                        — {year}.
+                                        <input
+                                            className={`${styles.edit} ${styles.editSubtitle}`}
+                                            value={book.subtitle ?? ""}
+                                            placeholder="original title"
+                                            aria-label="title in its original language"
+                                            spellCheck={false}
+                                            onChange={(e) => onEdit({ subtitle: e.target.value })}
+                                        />
+                                    </p>
+                                </>
+                            ) : (
+                                <>
+                                    <h2 id={titleId} className={styles.heading}>
+                                        {number} / {book.title}
+                                    </h2>
+                                    <p className={styles.byline}>
+                                        {book.author} — {year}.{book.subtitle && <span className={styles.original}>{book.subtitle}</span>}
+                                    </p>
+                                </>
+                            )}
+
+                            <div className={styles.field}>
+                                <span className={styles.label}>rating</span>
+                                <span className={styles.stars}>
+                                    <StarRating value={book.rating} onChange={onEdit && ((rating) => onEdit({ rating }))} />
+                                    <span className={styles.value}>{score}</span>
+                                </span>
+                            </div>
+
+                            <dl className={styles.facts}>
+                                <div className={styles.fact}>
+                                    <dt className={styles.label}>published</dt>
+                                    <dd className={styles.value}>
+                                        {onEdit ? (
+                                            <input
+                                                className={`${styles.edit} ${styles.editNumber}`}
+                                                value={book.year || ""}
+                                                inputMode="numeric"
+                                                placeholder="year"
+                                                aria-label="year first published"
+                                                onChange={(e) => onEdit({ year: toCount(e.target.value) })}
+                                            />
+                                        ) : (
+                                            year
+                                        )}
+                                    </dd>
+                                </div>
+                                <div className={styles.fact}>
+                                    <dt className={styles.label}>pages</dt>
+                                    <dd className={styles.value}>
+                                        {onEdit ? (
+                                            <input
+                                                className={`${styles.edit} ${styles.editNumber}`}
+                                                value={book.pages || ""}
+                                                inputMode="numeric"
+                                                placeholder="pages"
+                                                aria-label="pages"
+                                                onChange={(e) => onEdit({ pages: toCount(e.target.value) })}
+                                            />
+                                        ) : (
+                                            book.pages || "—"
+                                        )}
+                                    </dd>
+                                </div>
+                                <div className={styles.fact}>
+                                    <dt className={styles.label}>status</dt>
+                                    <dd className={styles.value}>
+                                        {onEdit ? (
+                                            <select
+                                                className={styles.edit}
+                                                value={book.status}
+                                                aria-label="status"
+                                                onChange={(e) => onEdit({ status: e.target.value as Book["status"] })}
+                                            >
+                                                {BOOK_STATUSES.map((s) => (
+                                                    <option key={s} value={s}>
+                                                        {s}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        ) : (
+                                            book.status
+                                        )}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+
+                    {/* Across the bottom: the review */}
                     {onEdit ? (
                         <div className={styles.review}>
                             <label className={styles.label} htmlFor={`review-${book.id}`}>
@@ -255,7 +265,7 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
                                 id={`review-${book.id}`}
                                 className={styles.reviewBox}
                                 value={book.review}
-                                rows={6}
+                                rows={5}
                                 spellCheck
                                 placeholder="what did you think?"
                                 onChange={(e) => onEdit({ review: e.target.value })}
@@ -293,5 +303,20 @@ export default function BookCard({ book, index, onEdit, onRemove, pending, onCom
                 </div>
             </dialog>
         </div>
+    );
+}
+
+// The "no image" mark shown where a cover photo would be: a picture frame
+// with a crossed-out landscape, in the page's faded text colour.
+function NoImage() {
+    return (
+        <span className={styles.noImage} aria-hidden="true">
+            <svg viewBox="0 0 48 48" className={styles.noImageGlyph}>
+                <rect x="6" y="10" width="36" height="28" />
+                <circle cx="17" cy="19" r="3" />
+                <path d="M6 34l11-10 8 7 6-5 11 9" />
+                <path d="M8 6l32 36" />
+            </svg>
+        </span>
     );
 }
