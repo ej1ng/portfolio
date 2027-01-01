@@ -30,15 +30,14 @@
     color: var(--card-type);
     font: inherit;
     transition:
-        transform 160ms ease-out,
         outline-color 160ms ease-out,
         border-color 160ms ease-out;
     outline: 1px solid transparent;
     outline-offset: 5px;
 }
+/* Hovered: an outline a little way out from the cover, nothing moves */
 .cover:hover,
 .cover:focus-visible {
-    transform: translateY(-4px);
     border-color: var(--wordmark-color);
     outline-color: var(--wordmark-color);
 }
