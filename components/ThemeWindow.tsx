@@ -1,54 +1,79 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { currentTheme, otherTheme, type Theme } from "@/lib/theme";
+import { useEffect, useId, useRef, useState } from "react";
+import { THEME_EVENT, currentTheme, otherTheme, type Theme } from "@/lib/theme";
 import styles from "./ThemeWindow.module.css";
 
-// A grey box that is being moved, resized or rotated says where it is with
-// this event: its four corners on screen, in order round the box, or null
-// when it is let go.
+// Every grey box says where it is with this event: its four corners on screen,
+// in order round the box, whenever it is placed, moved, resized or rotated,
+// and null when it leaves the page.
 export const WINDOW_EVENT = "placeholderbox:window";
+// Sent by the window once it is listening, so boxes already on the page send
+// their corners again.
+export const RESEND_EVENT = "placeholderbox:resend";
 export type Corner = { x: number; y: number };
-export type WindowDetail = { corners: Corner[] } | null;
+export type WindowDetail = { id: string; corners: Corner[] | null };
 
-// The window a grey box opens while it is being dragged: a second copy of the
+// The other theme, seen through the grey boxes. This is a second copy of the
 // page (the nav and the page's content, no boxes) in the other theme, laid
-// over the real one in exact register and cut to the box's outline, so the
-// box shows the page as it looks at night by day, and by day at night.
-// Rendered by Shell.tsx; it does nothing until a box sends WINDOW_EVENT.
-// The copy is only to look at: it cannot be clicked, focused or read aloud.
+// over the real one in exact register and cut to the boxes' outlines, so each
+// box shows the page as it looks at night by day, and by day at night. It is
+// what a box looks like: the boxes themselves are clear (PlaceholderBox.tsx).
+// Rendered by Shell.tsx. The copy is only to look at: it cannot be clicked,
+// focused or read aloud.
 export default function ThemeWindow({ children }: { children: React.ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
-    const [view, setView] = useState<{ theme: Theme; clip: string } | null>(null);
+    const clipId = useId();
+    const [theme, setTheme] = useState<Theme | null>(null);
+    // Each box's corners, measured from this element's own top left corner.
+    const [boxes, setBoxes] = useState<Map<string, Corner[]>>(new Map());
 
     useEffect(() => {
         const onWindow = (e: Event) => {
-            const detail = (e as CustomEvent<WindowDetail>).detail;
-            const el = ref.current;
-            if (!detail || !el) {
-                setView(null);
-                return;
-            }
-            // The clip is measured from this element's own top left corner.
-            const rect = el.getBoundingClientRect();
-            const points = detail.corners.map((c) => `${c.x - rect.left}px ${c.y - rect.top}px`).join(", ");
-            setView({ theme: otherTheme(currentTheme()), clip: `polygon(${points})` });
+            const { id, corners } = (e as CustomEvent<WindowDetail>).detail;
+            const rect = ref.current?.getBoundingClientRect();
+            setBoxes((map) => {
+                const next = new Map(map);
+                if (corners && rect) next.set(id, corners.map((c) => ({ x: c.x - rect.left, y: c.y - rect.top })));
+                else next.delete(id);
+                return next;
+            });
         };
+        const onTheme = () => setTheme(otherTheme(currentTheme()));
         window.addEventListener(WINDOW_EVENT, onWindow);
-        return () => window.removeEventListener(WINDOW_EVENT, onWindow);
+        window.addEventListener(THEME_EVENT, onTheme);
+        onTheme();
+        window.dispatchEvent(new Event(RESEND_EVENT));
+        return () => {
+            window.removeEventListener(WINDOW_EVENT, onWindow);
+            window.removeEventListener(THEME_EVENT, onTheme);
+        };
     }, []);
 
+    const open = boxes.size > 0 && theme !== null;
     return (
-        <div
-            ref={ref}
-            className={styles.window}
-            data-theme={view?.theme}
-            data-open={view ? "" : undefined}
-            style={view ? { clipPath: view.clip } : undefined}
-            aria-hidden="true"
-            inert
-        >
-            {children}
-        </div>
+        <>
+            {/* One clip made of every box's outline (a plain clip-path: polygon() can only hold one) */}
+            <svg width="0" height="0" className={styles.clip} aria-hidden="true">
+                <defs>
+                    <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+                        {[...boxes].map(([id, corners]) => (
+                            <polygon key={id} points={corners.map((c) => `${c.x},${c.y}`).join(" ")} />
+                        ))}
+                    </clipPath>
+                </defs>
+            </svg>
+            <div
+                ref={ref}
+                className={styles.window}
+                data-theme={theme ?? undefined}
+                data-open={open ? "" : undefined}
+                style={{ clipPath: `url(#${clipId})` }}
+                aria-hidden="true"
+                inert
+            >
+                {children}
+            </div>
+        </>
     );
 }

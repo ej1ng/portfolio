@@ -9,7 +9,6 @@
     /* Day mode colours. --wordmark-color is the wordmark, nav and text colour. */
     --wordmark-color: #1355b2;
     --page-bg: #ffffff;
-    --box-color: #d9d9d9;
     /* The day/night toggle's icons: the moon by day, the sun by night */
     --show-by-day: block;
     --show-by-night: none;
@@ -52,7 +51,6 @@
 [data-theme="dark"] {
     --wordmark-color: #9db4ff;
     --page-bg: #01030f;
-    --box-color: #1c1c1c;
     --show-by-day: none;
     --show-by-night: block;
     /* ...and in night mode a hovered letter of the name uses the day colours */

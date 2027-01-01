@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
-import { WINDOW_EVENT, type Corner, type WindowDetail } from "@/components/ThemeWindow";
+import { createPortal } from "react-dom";
+import { RESEND_EVENT, WINDOW_EVENT, type Corner, type WindowDetail } from "@/components/ThemeWindow";
 import { toggleTheme } from "@/lib/theme";
 import styles from "./PlaceholderBox.module.css";
 
@@ -48,6 +49,11 @@ const TOP_EVENT = "placeholderbox:top";
 const DRAGGING_CLASS = "box-gesture";
 
 type Gesture = "move" | "resize" | "rotate";
+
+function parseRatio(value: string) {
+    const [a, b] = value.split("/").map((part) => parseFloat(part));
+    return a > 0 && b > 0 ? a / b : 16 / 9;
+}
 
 // The four corners of a box on screen, in order round the box, from where it
 // sits (its slot), its shape and its angle (it turns about its centre).
@@ -96,69 +102,48 @@ function coversScreen(corners: Corner[]) {
     ].every((point) => inside(point, corners));
 }
 
-function parseRatio(value: string) {
-    const [a, b] = value.split("/").map((part) => parseFloat(part));
-    return a > 0 && b > 0 ? a / b : 16 / 9;
-}
+const tell = (detail: WindowDetail) => window.dispatchEvent(new CustomEvent<WindowDetail>(WINDOW_EVENT, { detail }));
 
-// A plain grey box that holds a spot on the page until real content (an image,
-// a project preview...) is ready. It works like an object in a design tool:
-// hovering shows its outline and the eight resize handles, so it is clear it
-// can be picked up. Drag it to move it, drag one of the eight handles to resize
-// it (it always keeps its shape), and, once it is clicked, drag the round
-// handle that appears above it to rotate (hold Shift to snap). Double-click
-// puts it back.
+// A box that is a window into the other theme: through it the page shows as
+// it looks at night by day, and by day at night (the box itself is clear; the
+// view is a second copy of the page, components/ThemeWindow.tsx, cut to the
+// box's outline, which the box keeps informed of its four corners). It works
+// like an object in a design tool: hovering shows its outline and the eight
+// resize handles, so it is clear it can be picked up. Drag it to move it, drag
+// one of the eight handles to resize it (it always keeps its shape), and, once
+// it is clicked, drag the round handle that appears above it to rotate (hold
+// Shift to snap). Double-click puts it back.
+// Stretch it until it covers the whole screen and the site switches to that
+// theme for good: the box already showed it over everything, so nothing
+// visibly changes but the box, which goes back to its starting spot.
+//
 // A box that was touched stays "selected" (handles showing) until a click
 // elsewhere or Escape, so the handles do not vanish mid-drag or on touch
 // screens, which have no hover. The box is decorative, so screen readers skip it.
 //
-// While it is being moved, resized or rotated the box is a window into the
-// other theme: it tells the theme window (components/ThemeWindow.tsx) where
-// its corners are, and the page shows through it as it looks at night (by
-// day) or by day (at night). Stretch it until it covers the whole screen and
-// the site switches to that theme for good: the box already showed it over
-// everything, so nothing visibly changes but the box, which goes back to its
-// starting spot.
-//
 // The outer "slot" keeps the box's original place in the layout, so moving or
-// resizing the box never pushes the rest of the page around.
+// resizing the box never pushes the rest of the page around. The outline and
+// handles are drawn in a layer above the whole page (Shell.tsx), in a frame
+// that copies the box's place, size and angle, so they stay on top of the view.
 export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" }: Props) {
     const ratio = parseRatio(aspectRatio);
     const home: Shape = { x: 0, y: 0, w: 1, h: 1 / ratio, rotation: 0 };
+    const id = useId();
 
     const slotRef = useRef<HTMLDivElement>(null);
     const boxRef = useRef<HTMLDivElement>(null);
     // Stops the gesture in progress (set while the mouse / finger is down).
     const stopGesture = useRef<(() => void) | null>(null);
+    const gesture = useRef<Gesture | null>(null);
 
     const [shape, setShape] = useState<Shape>(home);
+    const shapeRef = useRef(shape);
     const [selected, setSelected] = useState(false);
+    const [hovered, setHovered] = useState(false);
     const [onTop, setOnTop] = useState(false);
-    const [gesture, setGesture] = useState<Gesture | null>(null);
-
-    // While a gesture is on, tell the theme window where the box is after
-    // every change; and if the box has grown over the whole screen, switch the
-    // theme and put the box back. Once the gesture ends, close the window.
-    useEffect(() => {
-        const send = (detail: WindowDetail) => window.dispatchEvent(new CustomEvent<WindowDetail>(WINDOW_EVENT, { detail }));
-        const slot = slotRef.current;
-        if (!gesture || !slot) {
-            send(null);
-            return;
-        }
-        const corners = cornersOf(slot.getBoundingClientRect(), shape);
-        if (coversScreen(corners)) {
-            stopGesture.current?.();
-            toggleTheme({ snap: true });
-            setShape(home);
-            setSelected(false);
-            send(null);
-            return;
-        }
-        send({ corners });
-        // `home` is made afresh each render but never changes
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gesture, shape]);
+    // The layer the outline and handles are drawn in, and where the slot is within it.
+    const [controlsLayer, setControlsLayer] = useState<HTMLElement | null>(null);
+    const [slotPlace, setSlotPlace] = useState<{ left: number; top: number; width: number } | null>(null);
 
     useEffect(() => {
         const onOtherTop = (e: Event) => setOnTop((e as CustomEvent).detail === slotRef.current);
@@ -171,7 +156,8 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
     useEffect(() => {
         if (!selected) return;
         const onPointerDown = (e: PointerEvent) => {
-            if (!slotRef.current?.contains(e.target as Node)) setSelected(false);
+            const target = e.target as Node;
+            if (!slotRef.current?.contains(target) && !(target instanceof Element && target.closest(`[data-box-frame="${id}"]`))) setSelected(false);
         };
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") setSelected(false);
@@ -182,10 +168,55 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
             document.removeEventListener("pointerdown", onPointerDown);
             document.removeEventListener("keydown", onKeyDown);
         };
-    }, [selected]);
+    }, [selected, id]);
 
     // Clean up if the page is left mid-drag.
     useEffect(() => () => stopGesture.current?.(), []);
+
+    // Where the box is, for the view through it and for the frame that holds
+    // its handles: taken when the page is laid out, again when the window is
+    // resized or the fonts arrive (the layout moves), when the view asks, and
+    // (below) every time the box changes.
+    useEffect(() => {
+        const slot = slotRef.current;
+        if (!slot) return;
+        const layer = slot.closest("[data-shell]")?.querySelector<HTMLElement>("[data-box-controls]") ?? null;
+        setControlsLayer(layer);
+        const place = () => {
+            const rect = slot.getBoundingClientRect();
+            const base = layer?.getBoundingClientRect();
+            if (base) setSlotPlace({ left: rect.left - base.left, top: rect.top - base.top, width: rect.width });
+            tell({ id, corners: cornersOf(rect, shapeRef.current) });
+        };
+        place();
+        document.fonts?.ready.then(place, () => undefined);
+        window.addEventListener("resize", place);
+        window.addEventListener(RESEND_EVENT, place);
+        return () => {
+            window.removeEventListener("resize", place);
+            window.removeEventListener(RESEND_EVENT, place);
+            tell({ id, corners: null });
+        };
+    }, [id]);
+
+    // Every change of the box: tell the view where it is now. If, mid-gesture,
+    // it has grown over the whole screen, switch the theme and put it back.
+    useEffect(() => {
+        shapeRef.current = shape;
+        const slot = slotRef.current;
+        if (!slot) return;
+        const corners = cornersOf(slot.getBoundingClientRect(), shape);
+        if (gesture.current && coversScreen(corners)) {
+            stopGesture.current?.();
+            toggleTheme({ snap: true });
+            setShape(home);
+            setSelected(false);
+            return;
+        }
+        tell({ id, corners });
+        // `home` is made afresh each render but never changes
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [shape, id]);
 
     // Shared start for move / resize / rotate: follows the pointer until it is released.
     function track(e: ReactPointerEvent, kind: Gesture, onMove: (ev: PointerEvent) => void) {
@@ -197,16 +228,16 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
             window.removeEventListener("pointerup", stop);
             window.removeEventListener("pointercancel", stop);
             stopGesture.current = null;
+            gesture.current = null;
             document.documentElement.classList.remove(DRAGGING_CLASS);
-            setGesture(null);
         };
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", stop);
         window.addEventListener("pointercancel", stop);
         stopGesture.current = stop;
+        gesture.current = kind;
         // Big plus cursor everywhere until the mouse is released (see app/globals.css).
         document.documentElement.classList.add(DRAGGING_CLASS);
-        setGesture(kind);
     }
 
     // Measurements taken when a gesture begins.
@@ -331,41 +362,67 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         });
     }
 
+    // The box and its frame of handles are the same size and in the same place.
+    const boxStyle: CSSProperties = {
+        width: `${shape.w * 100}%`,
+        aspectRatio: `${shape.w} / ${shape.h}`,
+        transform: `translate(${shape.x}px, ${shape.y}px) rotate(${shape.rotation}deg)`,
+    };
+    // Only a mouse hovers; a finger would leave the handles showing.
+    const hover = (on: boolean) => (e: ReactPointerEvent) => {
+        if (e.pointerType === "mouse") setHovered(on);
+    };
+
     return (
-        <div
-            ref={slotRef}
-            className={`${styles.slot} ${className}`}
-            style={{ "--box-ratio": aspectRatio, zIndex: onTop ? 1 : 0 } as CSSProperties}
-            aria-hidden="true"
-        >
+        <>
             <div
-                ref={boxRef}
-                className={styles.box}
-                data-selected={selected || undefined}
-                style={{
-                    width: `${shape.w * 100}%`,
-                    aspectRatio: `${shape.w} / ${shape.h}`,
-                    transform: `translate(${shape.x}px, ${shape.y}px) rotate(${shape.rotation}deg)`,
-                }}
-                onPointerDown={startMove}
-                onDoubleClick={() => setShape(home)}
+                ref={slotRef}
+                className={`${styles.slot} ${className}`}
+                style={{ "--box-ratio": aspectRatio, zIndex: onTop ? 1 : 0 } as CSSProperties}
+                aria-hidden="true"
             >
-                {/* Outline, resize handles and rotate handle. Always in the page; the
-                    stylesheet shows them on hover and while the box is selected, except
-                    the rotate line and handle, which show only while selected. */}
-                <div className={styles.controls}>
-                    <div className={styles.outline} />
-                    {HANDLES.map(({ name, hx, hy }) => (
-                        <div
-                            key={name}
-                            className={`${styles.handle} ${styles[`handle_${name}`]}`}
-                            onPointerDown={(e) => startResize(e, hx, hy)}
-                        />
-                    ))}
-                    <div className={styles.rotateLine} />
-                    <div className={styles.rotateHandle} onPointerDown={startRotate} />
-                </div>
+                <div
+                    ref={boxRef}
+                    className={styles.box}
+                    style={boxStyle}
+                    onPointerDown={startMove}
+                    onPointerEnter={hover(true)}
+                    onPointerLeave={hover(false)}
+                    onDoubleClick={() => setShape(home)}
+                />
             </div>
-        </div>
+            {/* Outline, resize handles and rotate handle, in the layer above the page.
+                The stylesheet shows them on hover and while the box is selected, except
+                the rotate line and handle, which show only while selected. */}
+            {controlsLayer &&
+                slotPlace &&
+                createPortal(
+                    <div className={styles.ghost} style={{ ...slotPlace, zIndex: onTop ? 1 : 0 }} aria-hidden="true">
+                        <div
+                            className={styles.frame}
+                            style={boxStyle}
+                            data-box-frame={id}
+                            data-selected={selected || undefined}
+                            data-hovered={hovered || undefined}
+                            onPointerEnter={hover(true)}
+                            onPointerLeave={hover(false)}
+                        >
+                            <div className={styles.controls}>
+                                <div className={styles.outline} />
+                                {HANDLES.map(({ name, hx, hy }) => (
+                                    <div
+                                        key={name}
+                                        className={`${styles.handle} ${styles[`handle_${name}`]}`}
+                                        onPointerDown={(e) => startResize(e, hx, hy)}
+                                    />
+                                ))}
+                                <div className={styles.rotateLine} />
+                                <div className={styles.rotateHandle} onPointerDown={startRotate} />
+                            </div>
+                        </div>
+                    </div>,
+                    controlsLayer
+                )}
+        </>
     );
 }
