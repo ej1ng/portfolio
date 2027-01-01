@@ -29,13 +29,10 @@
     background-color: var(--card-surface);
     color: var(--card-type);
     font: inherit;
-    transition:
-        outline-color 160ms ease-out,
-        border-color 160ms ease-out;
     outline: 1px solid transparent;
     outline-offset: 5px;
 }
-/* Hovered: an outline a little way out from the cover, nothing moves */
+/* Hovered: an outline a little way out from the cover, at once; nothing moves or fades */
 .cover:hover,
 .cover:focus-visible {
     border-color: var(--wordmark-color);
@@ -163,7 +160,6 @@
     overflow: hidden;
     border: 1px dashed var(--card-line);
     background-color: var(--card-surface);
-    transition: border-color 120ms ease-out;
 }
 .drop:hover,
 .drop:focus-within,
@@ -427,10 +423,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .cover,
-    .drop {
-        transition: none;
-    }
     .dialog[open] {
         animation: none;
     }
