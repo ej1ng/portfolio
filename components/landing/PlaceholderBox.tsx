@@ -124,8 +124,8 @@ function keptOnScreen(shape: Shape, slot: DOMRect): Shape {
 
 const tell = (detail: WindowDetail) => window.dispatchEvent(new CustomEvent<WindowDetail>(WINDOW_EVENT, { detail }));
 
-// A grey box that, while the mouse is over it or it is being dragged, is a
-// window into the other theme: through it the page shows as it looks at
+// A grey box that, while the mouse is over it, it is selected or it is being
+// dragged, is a window into the other theme: through it the page shows as it looks at
 // night by day, and by day at night (the view is a second copy of the page,
 // components/ThemeWindow.tsx, cut to the box's outline, which the box keeps
 // informed of its four corners while it is open). It works like an object in
@@ -163,8 +163,9 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
     const [selected, setSelected] = useState(false);
     const [hovered, setHovered] = useState(false);
     const [dragging, setDragging] = useState(false);
-    // The view through the box is open while the mouse is over it or it is being dragged.
-    const open = hovered || dragging;
+    // The view through the box is open while the mouse is over it, it is
+    // selected (clicked, until a click elsewhere or Escape) or it is being dragged.
+    const open = hovered || selected || dragging;
     const openRef = useRef(open);
     const [onTop, setOnTop] = useState(false);
     // The layer the outline and handles are drawn in, and where the slot is within it.

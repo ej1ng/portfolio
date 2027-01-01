@@ -21,7 +21,7 @@ type Props = {
 //
 // With the boxes comes the theme window (ThemeWindow.tsx): a second copy of
 // the nav and the page in the other theme, seen through a box while the mouse
-// is over it or it is being dragged. It is drawn here so it lines up with the
+// is over it, it is selected or it is being dragged. It is drawn here so it lines up with the
 // real page exactly. Above it, a layer holds the boxes' outlines and handles
 // (PlaceholderBox.tsx puts them there), so a box can still be picked up.
 export default function Shell({ children, links, onNavigate, boxes = true }: Props) {

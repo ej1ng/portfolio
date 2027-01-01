@@ -5,7 +5,8 @@ import { THEME_EVENT, currentTheme, otherTheme, type Theme } from "@/lib/theme";
 import styles from "./ThemeWindow.module.css";
 
 // Every grey box says where it is with this event: its four corners on screen,
-// in order round the box, while the mouse is over it or it is being dragged,
+// in order round the box, while the mouse is over it, it is selected or it is
+// being dragged,
 // and null once it is neither (or it leaves the page).
 export const WINDOW_EVENT = "placeholderbox:window";
 // Sent by the window once it is listening, so boxes already on the page send
@@ -14,8 +15,8 @@ export const RESEND_EVENT = "placeholderbox:resend";
 export type Corner = { x: number; y: number };
 export type WindowDetail = { id: string; corners: Corner[] | null };
 
-// The other theme, seen through a grey box while the mouse is over it or it
-// is being dragged. This is a second copy of the page (the nav and the page's
+// The other theme, seen through a grey box while the mouse is over it, it is
+// selected or it is being dragged. This is a second copy of the page (the nav and the page's
 // content, no boxes) in the other theme, laid over the real one in exact
 // register and cut to the open boxes' outlines, so a box shows the page as it
 // looks at night by day, and by day at night (PlaceholderBox.tsx). Rendered

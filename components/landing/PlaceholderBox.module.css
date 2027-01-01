@@ -6,7 +6,7 @@
 }
 
 /* The grey box itself. It starts exactly on top of its slot. While the mouse
-   is over it (or it is being dragged) the other-theme copy of the page shows
+   is over it (or it is selected or being dragged) the other-theme copy of the page shows
    in its place, cut to its outline (components/ThemeWindow.tsx); the grey is
    under that. This element is the part that is grabbed to move the box. */
 .box {
