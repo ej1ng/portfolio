@@ -1,24 +1,14 @@
 "use client";
 
+import { toggleTheme } from "@/lib/theme";
 import styles from "./ThemeToggle.module.css";
 
-// Day/night switch. The current theme lives in data-theme on <html> (set before the
-// page paints by the small script in app/layout.tsx) and is remembered in localStorage.
-// Both icons are always rendered; CSS shows the moon by day and the sun by night.
+// Day/night switch (lib/theme.ts does the switching; a grey box stretched over
+// the whole screen does the same). Both icons are always rendered; CSS shows
+// the moon by day and the sun by night.
 export default function ThemeToggle() {
-    const toggle = () => {
-        const root = document.documentElement;
-        const next = root.dataset.theme === "dark" ? "light" : "dark";
-        root.dataset.theme = next;
-        try {
-            localStorage.setItem("theme", next);
-        } catch {
-            // private browsing: the choice just won't be remembered
-        }
-    };
-
     return (
-        <button type="button" className={styles.toggle} onClick={toggle} aria-label="Switch between day and night mode">
+        <button type="button" className={styles.toggle} onClick={() => toggleTheme()} aria-label="Switch between day and night mode">
             <svg className={styles.moon} viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>

@@ -1,11 +1,18 @@
 /* =========================================================
    Tune these by eye
    ========================================================= */
-:root {
+/* The colours are set for [data-theme] as well as :root, so anything with its
+   own data-theme inside the page (the other-theme window a dragged grey box
+   opens, components/ThemeWindow.tsx) takes that theme's colours. */
+:root,
+[data-theme="light"] {
     /* Day mode colours. --wordmark-color is the wordmark, nav and text colour. */
     --wordmark-color: #1355b2;
     --page-bg: #ffffff;
-    --box-color: #d9d9d9;
+    --box-color: #d9d9d9; /* the grey boxes, until they are hovered */
+    /* The day/night toggle's icons: the moon by day, the sun by night */
+    --show-by-day: block;
+    --show-by-night: none;
     /* The highlight for all text (a hovered nav link or toggle, and text selected
        by dragging): a block in the theme blue, with the text in the page's
        background colour. These follow --wordmark-color and --page-bg, so each
@@ -42,10 +49,12 @@
 }
 
 /* Night mode colours (the toggle in the nav sets data-theme on <html>) */
-:root[data-theme="dark"] {
+[data-theme="dark"] {
     --wordmark-color: #9db4ff;
     --page-bg: #01030f;
     --box-color: #1c1c1c;
+    --show-by-day: none;
+    --show-by-night: block;
     /* ...and in night mode a hovered letter of the name uses the day colours */
     --name-flip-bg: #ffffff;
     --name-flip-color: #1355b2;
@@ -95,6 +104,14 @@ input:not(:focus),
 textarea:not(:focus) {
     cursor: var(--cursor-big-1x) 13 13, auto;
     cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 13 13, auto;
+}
+
+/* For a frame after a grey box stretched over the whole screen switches the
+   theme, nothing fades (lib/theme.ts sets the class), so the switch is seamless:
+   the box already showed the other theme over everything. */
+html.theme-snap,
+html.theme-snap * {
+    transition: none !important;
 }
 
 /* While a grey box is being moved, resized or rotated, the bigger plus shows

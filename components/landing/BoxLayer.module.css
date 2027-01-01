@@ -18,6 +18,11 @@
     inset: 0;
     z-index: 0; /* the back layer; page content and the nav are stacked above it */
     pointer-events: none;
+    /* A box can be stretched bigger than the page (to fill the screen, which
+       switches the theme); what sticks out is cut off rather than making the
+       page longer. The margin leaves room for the rotate handle above a box. */
+    overflow: clip;
+    overflow-clip-margin: 40px;
 }
 .layer > * {
     pointer-events: auto;

@@ -1,0 +1,30 @@
+/* The other-theme copy of the page (ThemeWindow.tsx), seen through a grey box
+   while the mouse is over it or it is selected. It covers the shell exactly, so everything in it lines up with the
+   real page underneath, and sits above the nav and the page's content (the
+   boxes' outlines and handles sit above it again: Shell.module.css). Its own
+   data-theme gives it the other theme's colours (app/globals.css); it paints
+   that theme's background itself, since the real one is on <body>. */
+.window {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    background-color: var(--page-bg);
+    color: var(--wordmark-color);
+    visibility: hidden; /* kept laid out (so it can be measured), just not shown */
+    pointer-events: none;
+}
+.window[data-open] {
+    visibility: visible;
+}
+/* Nothing inside catches the mouse, whatever the page's own rules say */
+.window * {
+    pointer-events: none !important;
+}
+/* The <svg> that holds the clip shape: no size, out of the flow */
+.clip {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}

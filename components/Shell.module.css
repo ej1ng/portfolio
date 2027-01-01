@@ -30,3 +30,17 @@
 .shell > main :is(p, h2, h3, h4, h5, h6, li, blockquote, pre, [data-selectable]) {
     pointer-events: auto;
 }
+
+/* The grey boxes' outlines and handles (components/landing/PlaceholderBox.tsx
+   draws them in here) sit above everything, including the other-theme copy of
+   the page (components/ThemeWindow.tsx, z-index 3), so a box can be grabbed
+   by its handles whatever is showing through it. Only the handles catch the mouse. */
+.boxControls {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    /* Like the boxes' own layer: a frame stretched past the page is cut off */
+    overflow: clip;
+    overflow-clip-margin: 40px;
+}

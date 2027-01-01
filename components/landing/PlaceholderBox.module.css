@@ -5,7 +5,10 @@
     aspect-ratio: var(--box-ratio, 16 / 9);
 }
 
-/* The grey box itself. It starts exactly on top of its slot. */
+/* The grey box itself. It starts exactly on top of its slot. While the mouse
+   is over it (or it is selected or being dragged) the other-theme copy of the page shows
+   in its place, cut to its outline (components/ThemeWindow.tsx); the grey is
+   under that. This element is the part that is grabbed to move the box. */
 .box {
     position: absolute;
     top: 0;
@@ -13,7 +16,6 @@
     width: 100%;
     aspect-ratio: var(--box-ratio, 16 / 9);
     background-color: var(--box-color);
-    transition: background-color 200ms ease-out;
     /* A bigger version of the site's plus cursor (drawn in app/globals.css) */
     cursor: var(--cursor-big-1x) 13 13, auto;
     cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 13 13, auto;
@@ -23,23 +25,31 @@
 }
 
 /* ---- Outline, resize handles and rotate handle ----
-   Like a selected object in a design tool. They are hidden until the mouse is
-   over the box (so it is clear it can be picked up), and stay while the box is
-   selected, so they do not vanish mid-drag. The rotate line and handle above
-   the box are the exception: they only appear once the box is selected. */
+   Like a selected object in a design tool. They are drawn in a layer above
+   the whole page (Shell.tsx, data-box-controls), in a frame that copies the
+   box's place, size and angle exactly. They are hidden until the mouse is
+   over the box (so it is clear it can be picked up), and stay while the box
+   is selected, so they do not vanish mid-drag. The rotate line and handle
+   above the box are the exception: they only appear once the box is selected. */
+.ghost {
+    position: absolute;
+    pointer-events: none;
+}
+.frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+}
 .controls {
     position: absolute;
     inset: 0;
     visibility: hidden;
     pointer-events: none;
 }
-.box[data-selected] .controls {
+.frame[data-selected] .controls,
+.frame[data-hovered] .controls {
     visibility: visible;
-}
-@media (hover: hover) {
-    .box:hover .controls {
-        visibility: visible;
-    }
 }
 
 /* Thin outline around the box */
@@ -105,8 +115,8 @@
     visibility: hidden;
 }
 /* Rotating is for a selected box: the line and the handle appear on click */
-.box[data-selected] .rotateLine,
-.box[data-selected] .rotateHandle {
+.frame[data-selected] .rotateLine,
+.frame[data-selected] .rotateHandle {
     visibility: visible;
 }
 .rotateHandle::before {
@@ -126,8 +136,3 @@
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .box {
-        transition: none;
-    }
-}
