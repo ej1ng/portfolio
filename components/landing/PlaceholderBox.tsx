@@ -124,18 +124,20 @@ function keptOnScreen(shape: Shape, slot: DOMRect): Shape {
 
 const tell = (detail: WindowDetail) => window.dispatchEvent(new CustomEvent<WindowDetail>(WINDOW_EVENT, { detail }));
 
-// A box that is a window into the other theme: through it the page shows as
-// it looks at night by day, and by day at night (the box itself is clear; the
-// view is a second copy of the page, components/ThemeWindow.tsx, cut to the
-// box's outline, which the box keeps informed of its four corners). It works
-// like an object in a design tool: hovering shows its outline and the eight
-// resize handles, so it is clear it can be picked up. Drag it to move it, drag
-// one of the eight handles to resize it (it always keeps its shape), and, once
-// it is clicked, drag the round handle that appears above it to rotate (hold
-// Shift to snap). Double-click puts it back.
-// Stretch it until it covers the whole screen and the site switches to that
-// theme for good: the box already showed it over everything, so nothing
-// visibly changes but the box, which goes back to its starting spot.
+// A grey box that, while the mouse is over it or it is being dragged, is a
+// window into the other theme: through it the page shows as it looks at
+// night by day, and by day at night (the view is a second copy of the page,
+// components/ThemeWindow.tsx, cut to the box's outline, which the box keeps
+// informed of its four corners while it is open). It works like an object in
+// a design tool: hovering shows its outline and the eight resize handles, so
+// it is clear it can be picked up. Drag it to move it, drag one of the eight
+// handles to resize it (it always keeps its shape), and, once it is clicked,
+// drag the round handle that appears above it to rotate (hold Shift to snap).
+// Double-click puts it back.
+// Stretch it until it is big enough to cover the whole screen and the site
+// switches to that theme for good: the box slides to cover the screen, which
+// it was already showing in the other theme, so nothing visibly changes but
+// the box, which goes back to its starting spot.
 //
 // A box that was touched stays "selected" (handles showing) until a click
 // elsewhere or Escape, so the handles do not vanish mid-drag or on touch
@@ -160,6 +162,10 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
     const shapeRef = useRef(shape);
     const [selected, setSelected] = useState(false);
     const [hovered, setHovered] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    // The view through the box is open while the mouse is over it or it is being dragged.
+    const open = hovered || dragging;
+    const openRef = useRef(open);
     const [onTop, setOnTop] = useState(false);
     // The layer the outline and handles are drawn in, and where the slot is within it.
     const [controlsLayer, setControlsLayer] = useState<HTMLElement | null>(null);
@@ -206,7 +212,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
             const rect = slot.getBoundingClientRect();
             const base = layer?.getBoundingClientRect();
             if (base) setSlotPlace({ left: rect.left - base.left, top: rect.top - base.top, width: rect.width });
-            tell({ id, corners: cornersOf(rect, shapeRef.current) });
+            if (openRef.current) tell({ id, corners: cornersOf(rect, shapeRef.current) });
         };
         place();
         document.fonts?.ready.then(place, () => undefined);
@@ -219,24 +225,28 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         };
     }, [id]);
 
-    // Every change of the box: tell the view where it is now. If, mid-gesture,
-    // it has grown over the whole screen, switch the theme and put it back.
+    // Every change of the box, and every time the view opens or closes: tell
+    // the view where the box is, or that it is closed. If, mid-gesture, the
+    // box has grown big enough to cover the whole screen (it would, slid the
+    // least it needs to stay on screen), switch the theme and put it back.
     useEffect(() => {
         shapeRef.current = shape;
+        openRef.current = open;
         const slot = slotRef.current;
         if (!slot) return;
-        const corners = cornersOf(slot.getBoundingClientRect(), shape);
-        if (gesture.current && coversScreen(corners)) {
+        const rect = slot.getBoundingClientRect();
+        if (gesture.current && coversScreen(cornersOf(rect, keptOnScreen(shape, rect)))) {
             stopGesture.current?.();
             toggleTheme({ snap: true });
             setShape(home);
             setSelected(false);
+            setHovered(false);
             return;
         }
-        tell({ id, corners });
+        tell({ id, corners: open ? cornersOf(rect, shape) : null });
         // `home` is made afresh each render but never changes
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [shape, id]);
+    }, [shape, open, id]);
 
     // Shared start for move / resize / rotate: follows the pointer until it is released.
     function track(e: ReactPointerEvent, kind: Gesture, onMove: (ev: PointerEvent) => void) {
@@ -249,6 +259,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
             window.removeEventListener("pointercancel", stop);
             stopGesture.current = null;
             gesture.current = null;
+            setDragging(false);
             document.documentElement.classList.remove(DRAGGING_CLASS);
             // Resizing and turning can push a box partly off the screen; bring it back.
             const slot = slotRef.current;
@@ -259,6 +270,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         window.addEventListener("pointercancel", stop);
         stopGesture.current = stop;
         gesture.current = kind;
+        setDragging(true);
         // Big plus cursor everywhere until the mouse is released (see app/globals.css).
         document.documentElement.classList.add(DRAGGING_CLASS);
     }

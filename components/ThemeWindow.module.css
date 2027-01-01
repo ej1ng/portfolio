@@ -1,5 +1,5 @@
-/* The other-theme copy of the page (ThemeWindow.tsx), seen through the grey
-   boxes. It covers the shell exactly, so everything in it lines up with the
+/* The other-theme copy of the page (ThemeWindow.tsx), seen through a grey box
+   while the mouse is over it. It covers the shell exactly, so everything in it lines up with the
    real page underneath, and sits above the nav and the page's content (the
    boxes' outlines and handles sit above it again: Shell.module.css). Its own
    data-theme gives it the other theme's colours (app/globals.css); it paints

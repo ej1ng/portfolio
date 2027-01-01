@@ -5,16 +5,17 @@
     aspect-ratio: var(--box-ratio, 16 / 9);
 }
 
-/* The box itself. It starts exactly on top of its slot. It has no colour of
-   its own: what shows in it is the other-theme copy of the page, cut to the
-   box's outline (components/ThemeWindow.tsx). This element is the part that
-   is grabbed to move the box. */
+/* The grey box itself. It starts exactly on top of its slot. While the mouse
+   is over it (or it is being dragged) the other-theme copy of the page shows
+   in its place, cut to its outline (components/ThemeWindow.tsx); the grey is
+   under that. This element is the part that is grabbed to move the box. */
 .box {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     aspect-ratio: var(--box-ratio, 16 / 9);
+    background-color: var(--box-color);
     /* A bigger version of the site's plus cursor (drawn in app/globals.css) */
     cursor: var(--cursor-big-1x) 13 13, auto;
     cursor: image-set(var(--cursor-big-1x) 1x, var(--cursor-big-2x) 2x) 13 13, auto;
