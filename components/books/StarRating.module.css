@@ -48,3 +48,8 @@
         transition: none;
     }
 }
+
+/* The tiles are buttons on the admin page; the pointer says so */
+button.star {
+    cursor: pointer;
+}

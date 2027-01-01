@@ -172,6 +172,15 @@
     border-color: var(--wordmark-color);
     border-style: solid;
 }
+.drop:hover > .noImage,
+.drop[data-dragging] > .noImage {
+    color: var(--card-accent);
+}
+.drop:hover .dropHint,
+.drop[data-dragging] .dropHint {
+    background-color: var(--card-accent);
+    color: var(--card-base);
+}
 .drop > .coverImage,
 .drop > .noImage {
     grid-area: 1 / 1;
@@ -359,6 +368,17 @@
 .edit::placeholder {
     color: var(--card-muted);
 }
+/* Hovered (and not being typed in): flipped, like a hovered button */
+.edit:hover:not(:focus),
+.reviewBox:hover:not(:focus) {
+    background-color: var(--card-accent);
+    border-color: var(--card-accent);
+    color: var(--card-base);
+}
+.edit:hover:not(:focus)::placeholder,
+.reviewBox:hover:not(:focus)::placeholder {
+    color: color-mix(in srgb, var(--card-base) 70%, transparent);
+}
 .edit:focus-visible {
     outline: 1px solid var(--card-accent);
     outline-offset: 2px;
@@ -415,4 +435,14 @@
     .dialog[open] {
         animation: none;
     }
+}
+
+/* Clickable things show the pointer, on the site as on the admin page */
+.cover,
+.close,
+.commit:not(:disabled),
+.discard,
+.textButton,
+.drop {
+    cursor: pointer;
 }

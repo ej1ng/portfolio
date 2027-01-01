@@ -92,6 +92,14 @@
     font: inherit;
     font-family: var(--font-mono);
 }
+.input:hover:not(:focus) {
+    background-color: var(--flip-bg);
+    color: var(--flip-color);
+    border-color: var(--flip-bg);
+}
+.input:hover:not(:focus)::placeholder {
+    color: color-mix(in srgb, var(--flip-color) 70%, transparent);
+}
 .input:focus-visible {
     outline: 1px solid var(--wordmark-color);
     outline-offset: 2px;
@@ -225,4 +233,14 @@
     .addBook {
         transition: none;
     }
+}
+
+/* Everything on the admin page that can be clicked shows the pointer, as a
+   button does: buttons, links, labels, selects, and text boxes until they are
+   being typed in. (The book popups and the preview are inside the page too.) */
+.page :is(button, a, label, select):not(:disabled) {
+    cursor: pointer;
+}
+.page :is(input, textarea):not(:focus):not(:disabled) {
+    cursor: pointer;
 }
