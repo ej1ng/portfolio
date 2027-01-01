@@ -31,13 +31,12 @@
     stroke-linejoin: round;
 }
 
-/* Day: show the moon. Night: show the sun. */
+/* Day: show the moon. Night: show the sun. Which is which comes from the
+   theme's own variables (app/globals.css), so the copy of the nav inside a
+   box's other-theme window shows the other icon. */
+.moon {
+    display: var(--show-by-day, block);
+}
 .sun {
-    display: none;
-}
-:global(:root[data-theme="dark"]) .moon {
-    display: none;
-}
-:global(:root[data-theme="dark"]) .sun {
-    display: block;
+    display: var(--show-by-night, none);
 }

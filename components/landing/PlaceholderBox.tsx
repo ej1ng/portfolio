@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { WINDOW_EVENT, type Corner, type WindowDetail } from "@/components/ThemeWindow";
+import { toggleTheme } from "@/lib/theme";
 import styles from "./PlaceholderBox.module.css";
 
 type Props = {
@@ -13,8 +15,9 @@ type Props = {
 
 // Shortest side a box can be shrunk to, in pixels.
 const MIN_SIZE = 40;
-// Largest a box can get, relative to its starting width.
-const MAX_SCALE = 2.5;
+// Widest a box can get, relative to the longer side of the screen: enough to
+// cover the whole screen at any angle, which switches the theme (see below).
+const MAX_SCREENS = 2;
 // Holding Shift while rotating snaps to steps of this many degrees.
 const ROTATE_SNAP = 15;
 // Below this screen width the boxes are stacked full-width, so they stay put.
@@ -40,9 +43,58 @@ type Shape = { x: number; y: number; w: number; h: number; rotation: number };
 // Whichever box was touched last sits on top of the other boxes. Each box
 // announces itself with this event and the others step back. (All boxes stay
 // behind the page's text and nav, which sit on a higher layer.)
+const TOP_EVENT = "placeholderbox:top";
 // Put on <html> while a box is being moved, resized or rotated.
 const DRAGGING_CLASS = "box-gesture";
-const TOP_EVENT = "placeholderbox:top";
+
+type Gesture = "move" | "resize" | "rotate";
+
+// The four corners of a box on screen, in order round the box, from where it
+// sits (its slot), its shape and its angle (it turns about its centre).
+function cornersOf(slot: DOMRect, shape: Shape): Corner[] {
+    const w = shape.w * slot.width;
+    const h = shape.h * slot.width;
+    const cx = slot.left + shape.x + w / 2;
+    const cy = slot.top + shape.y + h / 2;
+    const a = (shape.rotation * Math.PI) / 180;
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    return [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+    ].map(([sx, sy]) => ({
+        x: cx + (sx * w * cos) / 2 - (sy * h * sin) / 2,
+        y: cy + (sx * w * sin) / 2 + (sy * h * cos) / 2,
+    }));
+}
+
+// Whether a point is inside the box (a convex shape with its corners in order).
+function inside(point: Corner, corners: Corner[]) {
+    let sign = 0;
+    for (let i = 0; i < corners.length; i++) {
+        const a = corners[i];
+        const b = corners[(i + 1) % corners.length];
+        const cross = (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
+        if (cross === 0) continue;
+        if (sign === 0) sign = Math.sign(cross);
+        else if (Math.sign(cross) !== sign) return false;
+    }
+    return true;
+}
+
+// Whether the box covers every corner of the screen, and so the whole of it.
+function coversScreen(corners: Corner[]) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return [
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: h },
+        { x: 0, y: h },
+    ].every((point) => inside(point, corners));
+}
 
 function parseRatio(value: string) {
     const [a, b] = value.split("/").map((part) => parseFloat(part));
@@ -60,6 +112,14 @@ function parseRatio(value: string) {
 // elsewhere or Escape, so the handles do not vanish mid-drag or on touch
 // screens, which have no hover. The box is decorative, so screen readers skip it.
 //
+// While it is being moved, resized or rotated the box is a window into the
+// other theme: it tells the theme window (components/ThemeWindow.tsx) where
+// its corners are, and the page shows through it as it looks at night (by
+// day) or by day (at night). Stretch it until it covers the whole screen and
+// the site switches to that theme for good: the box already showed it over
+// everything, so nothing visibly changes but the box, which goes back to its
+// starting spot.
+//
 // The outer "slot" keeps the box's original place in the layout, so moving or
 // resizing the box never pushes the rest of the page around.
 export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" }: Props) {
@@ -74,6 +134,31 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
     const [shape, setShape] = useState<Shape>(home);
     const [selected, setSelected] = useState(false);
     const [onTop, setOnTop] = useState(false);
+    const [gesture, setGesture] = useState<Gesture | null>(null);
+
+    // While a gesture is on, tell the theme window where the box is after
+    // every change; and if the box has grown over the whole screen, switch the
+    // theme and put the box back. Once the gesture ends, close the window.
+    useEffect(() => {
+        const send = (detail: WindowDetail) => window.dispatchEvent(new CustomEvent<WindowDetail>(WINDOW_EVENT, { detail }));
+        const slot = slotRef.current;
+        if (!gesture || !slot) {
+            send(null);
+            return;
+        }
+        const corners = cornersOf(slot.getBoundingClientRect(), shape);
+        if (coversScreen(corners)) {
+            stopGesture.current?.();
+            toggleTheme({ snap: true });
+            setShape(home);
+            setSelected(false);
+            send(null);
+            return;
+        }
+        send({ corners });
+        // `home` is made afresh each render but never changes
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [gesture, shape]);
 
     useEffect(() => {
         const onOtherTop = (e: Event) => setOnTop((e as CustomEvent).detail === slotRef.current);
@@ -103,7 +188,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
     useEffect(() => () => stopGesture.current?.(), []);
 
     // Shared start for move / resize / rotate: follows the pointer until it is released.
-    function track(e: ReactPointerEvent, onMove: (ev: PointerEvent) => void) {
+    function track(e: ReactPointerEvent, kind: Gesture, onMove: (ev: PointerEvent) => void) {
         e.preventDefault();
         e.stopPropagation();
         stopGesture.current?.();
@@ -113,6 +198,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
             window.removeEventListener("pointercancel", stop);
             stopGesture.current = null;
             document.documentElement.classList.remove(DRAGGING_CLASS);
+            setGesture(null);
         };
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", stop);
@@ -120,6 +206,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         stopGesture.current = stop;
         // Big plus cursor everywhere until the mouse is released (see app/globals.css).
         document.documentElement.classList.add(DRAGGING_CLASS);
+        setGesture(kind);
     }
 
     // Measurements taken when a gesture begins.
@@ -144,13 +231,14 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         const start = shape;
         const startX = e.clientX;
         const startY = e.clientY;
-        // Keep the whole box inside the page area.
-        const minDx = m.area.left - m.bounds.left;
-        const maxDx = Math.max(m.area.right - m.bounds.right, minDx);
-        const minDy = m.area.top - m.bounds.top;
-        const maxDy = Math.max(m.area.bottom - m.bounds.bottom, minDy);
+        // Keep the whole box inside the page area. A box that has been stretched
+        // bigger than the area cannot be inside it, so it moves freely that way.
+        const minDx = m.bounds.width > m.area.width ? -Infinity : m.area.left - m.bounds.left;
+        const maxDx = m.bounds.width > m.area.width ? Infinity : Math.max(m.area.right - m.bounds.right, minDx);
+        const minDy = m.bounds.height > m.area.height ? -Infinity : m.area.top - m.bounds.top;
+        const maxDy = m.bounds.height > m.area.height ? Infinity : Math.max(m.area.bottom - m.bounds.bottom, minDy);
 
-        track(e, (ev) => {
+        track(e, "move", (ev) => {
             const dx = Math.min(Math.max(ev.clientX - startX, minDx), maxDx);
             const dy = Math.min(Math.max(ev.clientY - startY, minDy), maxDy);
             setShape((s) => ({ ...s, x: start.x + dx, y: start.y + dy }));
@@ -185,11 +273,14 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         const startX = e.clientX;
         const startY = e.clientY;
         // The box always keeps its shape, so resizing is one number: how many
-        // times bigger than at the start. These are its limits.
+        // times bigger than at the start. These are its limits: no side shorter
+        // than MIN_SIZE, and no wider than MAX_SCREENS screens, so it can always
+        // be stretched over the whole screen (which switches the theme) but
+        // not much further.
         const minScale = MIN_SIZE / Math.min(w0, h0);
-        const maxScale = (unit * MAX_SCALE) / w0;
+        const maxScale = (MAX_SCREENS * Math.max(window.innerWidth, window.innerHeight)) / w0;
 
-        track(e, (ev) => {
+        track(e, "resize", (ev) => {
             // Pointer travel, turned to match the box's rotation.
             const rawX = ev.clientX - startX;
             const rawY = ev.clientY - startY;
@@ -204,29 +295,19 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
             const w = w0 * scale;
             const h = h0 * scale;
 
-            // New centre, placed so the anchor stays exactly where it was.
+            // New centre, placed so the anchor stays exactly where it was. The box
+            // may grow past the edge of the page (what sticks out is cut off,
+            // BoxLayer.module.css): that is how it gets to cover the screen.
             const ncx = anchorX - (ax * w * cos) / 2 + (ay * h * sin) / 2;
             const ncy = anchorY - (ax * w * sin) / 2 - (ay * h * cos) / 2;
-            // Do not grow past the edge of the page area.
-            const halfW = (Math.abs(w * cos) + Math.abs(h * sin)) / 2;
-            const halfH = (Math.abs(w * sin) + Math.abs(h * cos)) / 2;
-            const inside =
-                ncx - halfW >= m.area.left - 0.5 &&
-                ncx + halfW <= m.area.right + 0.5 &&
-                ncy - halfH >= m.area.top - 0.5 &&
-                ncy + halfH <= m.area.bottom + 0.5;
 
-            setShape((s) => {
-                const shrinking = w <= s.w * unit && h <= s.h * unit;
-                if (!inside && !shrinking) return s;
-                return {
-                    ...s,
-                    w: w / unit,
-                    h: h / unit,
-                    x: ncx - w / 2 - m.slot.left,
-                    y: ncy - h / 2 - m.slot.top,
-                };
-            });
+            setShape((s) => ({
+                ...s,
+                w: w / unit,
+                h: h / unit,
+                x: ncx - w / 2 - m.slot.left,
+                y: ncy - h / 2 - m.slot.top,
+            }));
         });
     }
 
@@ -243,7 +324,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         const angleAt = (x: number, y: number) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
         const startAngle = angleAt(e.clientX, e.clientY);
 
-        track(e, (ev) => {
+        track(e, "rotate", (ev) => {
             let rotation = start.rotation + angleAt(ev.clientX, ev.clientY) - startAngle;
             if (ev.shiftKey) rotation = Math.round(rotation / ROTATE_SNAP) * ROTATE_SNAP;
             setShape((s) => ({ ...s, rotation }));

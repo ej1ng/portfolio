@@ -1,0 +1,22 @@
+/* The other-theme copy of the page (ThemeWindow.tsx). It covers the shell
+   exactly, so everything in it lines up with the real page underneath, and
+   sits above the nav and the page's content. Its own data-theme gives it the
+   other theme's colours (app/globals.css); it paints that theme's background
+   itself, since the real one is on <body>. */
+.window {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    background-color: var(--page-bg);
+    color: var(--wordmark-color);
+    visibility: hidden; /* kept laid out (so it can be measured), just not shown */
+    pointer-events: none;
+}
+.window[data-open] {
+    visibility: visible;
+}
+/* Nothing inside catches the mouse, whatever the page's own rules say */
+.window * {
+    pointer-events: none !important;
+}
