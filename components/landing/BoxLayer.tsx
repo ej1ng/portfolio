@@ -1,9 +1,9 @@
 import PlaceholderBox from "@/components/landing/PlaceholderBox";
 import styles from "./BoxLayer.module.css";
 
-// The grey boxes. This layer is part of the shared layout (app/(main)/layout.tsx),
+// The boxes. This layer is part of the shared layout (app/(main)/layout.tsx),
 // so the boxes appear on every page and are not reset when the page changes.
-// It also marks the area the boxes can be dragged around in (data-box-area).
+// (The boxes are kept on the screen, not in this layer, when dragged.)
 export default function BoxLayer() {
     return (
         <div className={styles.layer} data-box-area>

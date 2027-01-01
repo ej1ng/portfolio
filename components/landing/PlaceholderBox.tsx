@@ -19,6 +19,8 @@ const MIN_SIZE = 40;
 // Widest a box can get, relative to the longer side of the screen: enough to
 // cover the whole screen at any angle, which switches the theme (see below).
 const MAX_SCREENS = 2;
+// The boxes never leave the screen: moving one stops at the edge, and one
+// that was resized or turned partly off it is brought back when let go.
 // Holding Shift while rotating snaps to steps of this many degrees.
 const ROTATE_SNAP = 15;
 // Below this screen width the boxes are stacked full-width, so they stay put.
@@ -90,16 +92,34 @@ function inside(point: Corner, corners: Corner[]) {
     return true;
 }
 
+// The part of the window the page is drawn in (no scrollbars).
+const screen = () => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight });
+
 // Whether the box covers every corner of the screen, and so the whole of it.
 function coversScreen(corners: Corner[]) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const { w, h } = screen();
     return [
         { x: 0, y: 0 },
         { x: w, y: 0 },
         { x: w, y: h },
         { x: 0, y: h },
     ].every((point) => inside(point, corners));
+}
+
+// The box, moved the least it needs to stay on screen: a box that fits on
+// the screen is kept wholly on it; one that is bigger than the screen (in
+// either direction) keeps the screen wholly inside it instead, so no edge of
+// the box shows a gap. Either way none of it is lost off the side.
+function keptOnScreen(shape: Shape, slot: DOMRect): Shape {
+    const corners = cornersOf(slot, shape);
+    const xs = corners.map((c) => c.x);
+    const ys = corners.map((c) => c.y);
+    const { w, h } = screen();
+    const shift = (lo: number, hi: number, size: number) =>
+        hi - lo <= size ? (lo < 0 ? -lo : hi > size ? size - hi : 0) : lo > 0 ? -lo : hi < size ? size - hi : 0;
+    const dx = shift(Math.min(...xs), Math.max(...xs), w);
+    const dy = shift(Math.min(...ys), Math.max(...ys), h);
+    return dx || dy ? { ...shape, x: shape.x + dx, y: shape.y + dy } : shape;
 }
 
 const tell = (detail: WindowDetail) => window.dispatchEvent(new CustomEvent<WindowDetail>(WINDOW_EVENT, { detail }));
@@ -230,6 +250,9 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
             stopGesture.current = null;
             gesture.current = null;
             document.documentElement.classList.remove(DRAGGING_CLASS);
+            // Resizing and turning can push a box partly off the screen; bring it back.
+            const slot = slotRef.current;
+            if (kind !== "move" && slot) setShape((s) => keptOnScreen(s, slot.getBoundingClientRect()));
         };
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", stop);
@@ -245,9 +268,7 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         const slot = slotRef.current;
         const box = boxRef.current;
         if (!slot || !box) return null;
-        // The boxes may roam anywhere inside the layer that holds them (BoxLayer.tsx).
-        const area = (slot.closest("[data-box-area]") ?? document.documentElement).getBoundingClientRect();
-        return { slot: slot.getBoundingClientRect(), bounds: box.getBoundingClientRect(), area };
+        return { slot: slot.getBoundingClientRect(), bounds: box.getBoundingClientRect() };
     }
 
     const canInteract = (e: ReactPointerEvent) => e.button === 0 && window.innerWidth > PHONE_WIDTH;
@@ -262,17 +283,12 @@ export default function PlaceholderBox({ aspectRatio = "16 / 9", className = "" 
         const start = shape;
         const startX = e.clientX;
         const startY = e.clientY;
-        // Keep the whole box inside the page area. A box that has been stretched
-        // bigger than the area cannot be inside it, so it moves freely that way.
-        const minDx = m.bounds.width > m.area.width ? -Infinity : m.area.left - m.bounds.left;
-        const maxDx = m.bounds.width > m.area.width ? Infinity : Math.max(m.area.right - m.bounds.right, minDx);
-        const minDy = m.bounds.height > m.area.height ? -Infinity : m.area.top - m.bounds.top;
-        const maxDy = m.bounds.height > m.area.height ? Infinity : Math.max(m.area.bottom - m.bounds.bottom, minDy);
 
         track(e, "move", (ev) => {
-            const dx = Math.min(Math.max(ev.clientX - startX, minDx), maxDx);
-            const dy = Math.min(Math.max(ev.clientY - startY, minDy), maxDy);
-            setShape((s) => ({ ...s, x: start.x + dx, y: start.y + dy }));
+            // Follows the pointer, but stops at the edge of the screen.
+            const slot = slotRef.current;
+            const moved = { ...start, x: start.x + ev.clientX - startX, y: start.y + ev.clientY - startY };
+            setShape(slot ? keptOnScreen(moved, slot.getBoundingClientRect()) : moved);
         });
     }
 
